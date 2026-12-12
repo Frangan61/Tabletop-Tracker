@@ -24,6 +24,8 @@ assert.ok(!settingsSrc.includes('"2700"'), "le mot de passe en clair ne doit pas
 
 // --- resetMatches : supprime les parties, garde joueurs/jeux ---
 let s = store.defaultState();
+s.scoring.perfMode = "percentile"; // fige l'ancienne formule pour les assertions chiffrées (full/podium)
+store.save(s);
 const p1 = store.addPlayer(s, "Alice");
 const p2 = store.addPlayer(s, "Bob");
 const g = store.addGame(s, { name: "Catan", complexity: 2.3, tags: "Stratégie, Commerce", duration: 60 });

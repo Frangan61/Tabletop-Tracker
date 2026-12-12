@@ -144,12 +144,18 @@ points du joueur = (points_de_rang(rang) + perf) × poids_BGG(jeu)   (si multipl
 ```
 
 - Points de rang par défaut : 1er = 10, 2e = 7, 3e = 5, 4e = 3, 5e = 2, 6e+ = 1
-- **perf dynamique** : compare le score brut à **tous les scores des parties précédentes du même
-  jeu** — mode **percentile** (défaut : `perf = coef × % de scores historiques battus`) ou
-  **zscore** (`coef × clamp(z,0,3)/3`) ; `perf = 0` sans historique ; ex-aequo = même rang
-- Exemple : victoire (10) avec un score à 90 % de l'historique, poids 2.3 → (10+9)×2.3 ≈ 43,7 pts
+- **perf dynamique** — 3 modes au choix dans ⚙ Paramètres :
+  - **match-z (défaut, recommandé)** : z-score du score **dans la partie en cours**
+    (`perf = coef × clamp(z,0,3) / diviseur`, diviseur = 6 par défaut → **petit bonus**, max `coef/2`)
+    → marche dès la 1ʳᵉ partie et est insensible à l'échelle absolue du score (jeux « course à N points ») ;
+    ex-aequo général = 0 pour tous
+  - **percentile** : `perf = coef × % des scores historiques du jeu battus` (0 sans historique)
+  - **zscore** : `coef × clamp(z,0,3)/3` vs l'historique du jeu
+  - ex-aequo = même rang ; jeux 🏌️ « plus petit score gagne » : inversion gérée dans tous les modes
+- Exemple (match-z) : partie à 3 joueurs, scores 100/96/90, victoire poids 1 → z≈1,14 → perf≈1,9 → (10+1,9)×1 ≈ 11,9 pts
 
-Les points sont stockés avec la partie ; bouton « Recalculer toutes les parties » dans ⚙ Paramètres.
+Les points sont stockés avec la partie ; bouton « Recalculer toutes les parties » dans ⚙ Paramètres
+(la migration vers `match-z` est automatique et **rétroactive** sur les anciennes parties).
 
 ## 🎮 Fonctionnalités
 

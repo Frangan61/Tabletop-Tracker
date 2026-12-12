@@ -4,8 +4,9 @@
   const DEFAULT_SCORING = {
     rankPoints: [10, 7, 5, 3, 2, 1],
     complexityMultiplier: true,
-    perfMode: "percentile", // "percentile" | "zscore"
+    perfMode: "match-z", // "match-z" (défaut) | "percentile" | "zscore"
     perfCoef: 10, // points de perf max (percentile=1 ou z clampe a 3 selon le mode)
+    matchZDiv: 6, // mode match-z : perf = coef * clamp(z,0,3) / matchZDiv -> bonus max = coef/2 (petit bonus)
   };
 
   function round1(n) {
@@ -56,6 +57,22 @@
     return coef * (beaten / history.length);
   }
 
+  // perf "match-z" : z-score du score DANS la partie courante (moyenne/écart-type des scores du match),
+  // PAS l'historique -> fonctionne dès la 1re partie et est insensible à l'échelle absolue du jeu
+  // (jeux « course à N points »). Divisé par matchZDiv (défaut 6) pour rester un PETIT bonus.
+  // invert=true : le plus petit score est le meilleur. Ex-aequo général (sigma=0) -> 0 pour tous.
+  function matchZPerf(matchScores, score, config, invert) {
+    const coef = typeof config.perfCoef === "number" && config.perfCoef >= 0 ? config.perfCoef : DEFAULT_SCORING.perfCoef;
+    const div = typeof config.matchZDiv === "number" && config.matchZDiv > 0 ? config.matchZDiv : DEFAULT_SCORING.matchZDiv;
+    const n = matchScores.length;
+    if (n < 2) return 0;
+    const mu = matchScores.reduce((a, b) => a + b, 0) / n;
+    const sigma = Math.sqrt(matchScores.reduce((a, b) => a + (b - mu) * (b - mu), 0) / n);
+    if (sigma < 1e-9) return 0;
+    const z = (score - mu) / sigma;
+    return coef * Math.min(Math.max(invert ? -z : z, 0), 3) / div;
+  }
+
   function computeMatchResults(state, input) {
     const config = state.scoring || DEFAULT_SCORING;
     const game = state.games.find((g) => g.id === input.gameId) || { complexity: 1 };
@@ -67,10 +84,12 @@
     const history = historyScores(state, input.gameId, input.date);
     const maxHist = history.length ? Math.max.apply(null, history) : null;
     const minHist = history.length ? Math.min.apply(null, history) : null;
+    const perfMode = config.perfMode === "match-z" ? "match-z" : config.perfMode === "zscore" ? "zscore" : "percentile";
     return input.entries.map((e, i) => {
       const base = rankPointsFor(ranks[i], config);
-      // Jeu coopératif : pas de score individuel -> pas de perf dynamique
-      const perf = game.coop ? 0 : perfPoints(history, e.score, config, invert);
+      // Jeu coopératif : pas de score individuel -> pas de perf dynamique.
+      // match-z : perf relative à la partie en cours (pas besoin d'historique) ; sinon vs l'historique.
+      const perf = game.coop ? 0 : perfMode === "match-z" ? matchZPerf(scores, e.score, config, invert) : perfPoints(history, e.score, config, invert);
       const isRecord = history.length ? (invert ? e.score < minHist : e.score > maxHist) : false;
       return {
         playerId: e.playerId,
@@ -176,6 +195,7 @@
     weightFor,
     historyScores,
     perfPoints,
+    matchZPerf,
     entryPoints,
     catOf,
     categoryFilter,

@@ -13,8 +13,15 @@ const scoring = require("../static/js/scoring.js");
 const store = require("../static/js/store.js");
 const share = require("../static/js/share.js");
 
+// état neuf avec l'ancienne formule figée (ces tests portent sur le partage, pas sur la perf)
+function freshState() {
+  const st = store.defaultState();
+  st.scoring.perfMode = "percentile";
+  return st;
+}
+
 // --- appareil de Paul ---
-let sA = store.defaultState();
+let sA = freshState();
 const paul = store.addPlayer(sA, "Paul");
 const henri = store.addPlayer(sA, "Henri");
 const duel = store.addGame(sA, { name: "7 Wonders Duel", bggId: "148531", complexity: 2.2, mode: "duel", minPlayers: 2, maxPlayers: 2, tags: ["Duel", "Civilisation"] });
@@ -44,7 +51,7 @@ assert.deepStrictEqual(decoded.entries.map((e) => e.player).sort(), ["Henri", "P
 
 // --- appareil d'Henri (nouveau stockage vide) ---
 mem = {};
-let sB = store.defaultState();
+let sB = freshState();
 const r = share.importMatchCode(sB, code, store);
 assert.strictEqual(r.duplicate, false);
 assert.strictEqual(r.createdGame, true, "jeu créé chez Henri");
@@ -70,7 +77,7 @@ mem = {}; // on repart de l'état d'Henri précédent ? non : on recharge depuis
 const mA2 = store.addMatch(store.load(), { gameId: duel.id, date: "2025-02-02", entries: [{ playerId: henri.id, score: 70 }, { playerId: paul.id, score: 65 }] });
 // attendons : on est sur l'état d'Henri (mem) ; recréons proprement :
 mem = {};
-sA = store.defaultState();
+sA = freshState();
 const paul2 = store.addPlayer(sA, "Paul");
 const henri2 = store.addPlayer(sA, "Henri");
 const duel2 = store.addGame(sA, { name: "7 Wonders Duel", bggId: "148531", complexity: 2.2, mode: "duel" });
@@ -79,7 +86,7 @@ const m2 = store.addMatch(sA, { gameId: duel2.id, date: "2025-02-02", entries: [
 const code1 = share.encodeMatch(store.load(), m1.id);
 const code2 = share.encodeMatch(store.load(), m2.id);
 mem = {};
-let sH = store.defaultState();
+let sH = freshState();
 share.importMatchCode(sH, code1, store);
 const r3 = share.importMatchCode(store.load(), code2, store);
 assert.strictEqual(r3.createdGame, false, "jeu réutilisé (même bggId)");
@@ -99,7 +106,7 @@ assert.strictEqual(share.namesSimilar("Catan", "Katan"), true, "noms similaires 
 assert.strictEqual(share.namesSimilar("Catan", "Wingspan"), false);
 // Paul : Catan complet (bggId, poids 2.3, tags, duree, image)
 mem = {};
-sA = store.defaultState();
+sA = freshState();
 const pA = store.addPlayer(sA, "Paul");
 const hA = store.addPlayer(sA, "Henri");
 const catA = store.addGame(sA, { name: "Catan", bggId: "13", complexity: 2.3, year: 1995, minPlayers: 3, maxPlayers: 4, duration: 60, bestPlayers: 4, favorite: true, tags: ["Commerce", "Négociation"], image: "https://cf.geekdo-images.com/img.png" });
@@ -110,7 +117,7 @@ assert.strictEqual(decCat.game.image, "https://cf.geekdo-images.com/img.png", "l
 
 // Henri : jeu "Katan" existant, poids erroné (1), pas de bggId/tags/durée
 mem = {};
-let sH2 = store.defaultState();
+let sH2 = freshState();
 store.addPlayer(sH2, "Henri");
 store.addPlayer(sH2, "Paul");
 const katanLocal = store.addGame(sH2, { name: "Katan", complexity: 1, minPlayers: 2, maxPlayers: 4 });
@@ -140,7 +147,7 @@ assert.strictEqual(typeof dec2.game.favorite, "boolean");
 
 // --- lowestScoreWins embarqué dans le code et appliqué à l'import ---
 mem = {};
-let sG = store.defaultState();
+let sG = freshState();
 const pg = store.addPlayer(sG, "Paul");
 const hg = store.addPlayer(sG, "Henri");
 const golf = store.addGame(sG, { name: "Mini Golf", complexity: 1.5, lowestScoreWins: true });
@@ -150,7 +157,7 @@ const codeG = share.encodeMatch(store.load(), mg.id);
 const decG = share.decodeMatch(codeG);
 assert.strictEqual(decG.game.lowestScoreWins, true, "flag embarqué dans le code");
 mem = {};
-let sG2 = store.defaultState();
+let sG2 = freshState();
 store.addPlayer(sG2, "Paul");
 store.addPlayer(sG2, "Henri");
 const rG = share.importMatchCode(sG2, codeG, store);
@@ -162,7 +169,7 @@ assert.strictEqual(stG.matches[0].entries.find((e) => e.score === 12).points, 15
 
 // --- rectification : le code porte lowestScoreWins, le jeu local ne l'avait pas ---
 mem = {};
-let sG3 = store.defaultState();
+let sG3 = freshState();
 store.addPlayer(sG3, "Paul");
 store.addPlayer(sG3, "Henri");
 store.addGame(sG3, { name: "Mini Golf", complexity: 1.5 }); // sans le flag
