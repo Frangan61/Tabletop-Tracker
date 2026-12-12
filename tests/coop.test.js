@@ -14,6 +14,8 @@ const store = require("../static/js/store.js");
 const stats = require("../static/js/stats.js");
 
 let s = store.defaultState();
+s.scoring.perfMode = "percentile"; // fige l'ancienne formule pour les assertions chiffrées
+store.save(s);
 const paul = store.addPlayer(s, "Paul");
 const alexis = store.addPlayer(s, "Alexis");
 const theo = store.addPlayer(s, "Theo");

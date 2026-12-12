@@ -11,20 +11,23 @@
     const cm = h("input", { id: "s-cm", type: "checkbox" });
     cm.checked = !!s.scoring.complexityMultiplier;
     const pm = h("select", { id: "s-pm" },
-      h("option", { value: "percentile", text: "Percentile (recommandé) — % des scores historiques battus" }),
-      h("option", { value: "zscore", text: "Z-score — écart à la moyenne en écarts-types (clampé à 3)" })
+      h("option", { value: "match-z", text: "Dans la partie (recommandé) — z-score vs les joueurs de CETTE partie, petit bonus" }),
+      h("option", { value: "percentile", text: "Percentile — % des scores historiques du jeu battus" }),
+      h("option", { value: "zscore", text: "Z-score historique — écart à la moyenne en écarts-types (clampé à 3)" })
     );
-    pm.value = s.scoring.perfMode === "zscore" ? "zscore" : "percentile";
+    pm.value = ["match-z", "percentile", "zscore"].includes(s.scoring.perfMode) ? s.scoring.perfMode : "match-z";
     const pc = h("input", { id: "s-pc", type: "number", step: "0.5", min: "0", value: String(s.scoring.perfCoef != null ? s.scoring.perfCoef : 10) });
+    const zd = h("input", { id: "s-zd", type: "number", step: "0.5", min: "1", value: String(s.scoring.matchZDiv != null ? s.scoring.matchZDiv : 6) });
 
     main.appendChild(h("div", { class: "panel" },
       h("h2", { style: "margin-top:0", text: "Formule de points (dynamique)" }),
-      h("p", { class: "muted small", html: "Pour chaque partie : <b>points = (points de rang + perf) × poids BGG du jeu</b> (si le multiplicateur est activé).<br>La <b>perf</b> compare le score brut du joueur à <b>tous les scores des parties précédentes de ce même jeu</b> : plus il est haut dans l'historique, plus elle est élevée (0 si le jeu n'a pas encore d'historique). Les ex-aequo partagent le même rang." }),
+      h("p", { class: "muted small", html: "Pour chaque partie : <b>points = (points de rang + perf) × poids BGG du jeu</b> (si le multiplicateur est activé).<br><b>Mode « dans la partie » (recommandé)</b> : la perf est le <b>z-score du score dans la partie en cours</b> (écart à la moyenne des joueurs de la partie, en écarts-types), divisé par le diviseur — c'est un <b>petit bonus</b> qui récompense les belles parties sans creuser d'écart entre joueurs, et qui marche dès la 1ʳᵉ partie (idéal pour les jeux « course à N points »).<br><b>Percentile / Z-score historique</b> : la perf compare le score à <b>tous les scores des parties précédentes de ce même jeu</b> (0 si pas encore d'historique). Les ex-aequo partagent le même rang." }),
       h("div", null, h("label", { for: "s-rankpoints", text: "Points par rang (1er, 2e, 3e, … séparés par des virgules)" }), rp),
-      h("div", { class: "grid cols-3", style: "grid-template-columns: 1fr 2fr 1fr" },
+      h("div", { class: "grid cols-4", style: "grid-template-columns: 1fr 2fr 1fr 1fr" },
         h("div", null, h("label", { for: "s-cm", text: "Multiplier par le poids BGG (complexité)" }), cm),
         h("div", null, h("label", { for: "s-pm", text: "Mode de calcul de la perf" }), pm),
-        h("div", null, h("label", { for: "s-pc", text: "Coefficient perf (points max)" }), pc)
+        h("div", null, h("label", { for: "s-pc", text: "Coefficient perf (points max)" }), pc),
+        h("div", null, h("label", { for: "s-zd", text: "Diviseur du z (mode « dans la partie »)" }), zd)
       ),
       h("div", { class: "btn-row" },
         h("button", {
@@ -37,6 +40,7 @@
             st.scoring.complexityMultiplier = cm.checked;
             st.scoring.perfMode = pm.value;
             st.scoring.perfCoef = parseFloat(pc.value) || 0;
+            st.scoring.matchZDiv = parseFloat(zd.value) || 6;
             TTT.store.save(st);
             alert("Formule enregistrée. Les points des parties existantes ne changent pas automatiquement — utilise « Recalculer » juste en dessous.");
           }

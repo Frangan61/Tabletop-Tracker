@@ -14,6 +14,7 @@ require("../static/js/scoring.js");
 const store = require("../static/js/store.js");
 
 let state = store.defaultState();
+state.scoring.perfMode = "percentile"; // fige l'ancienne formule pour les assertions chiffrées ci-dessous
 assert.deepStrictEqual(state.players, []);
 assert.deepStrictEqual(state.scoring.rankPoints, [10, 7, 5, 3, 2, 1]);
 
@@ -73,5 +74,34 @@ assert.throws(() => store.importJSON('{"foo": 1}'), /invalide/);
 const csv = store.exportCSV(after);
 assert.ok(csv.startsWith("date;jeu;joueur;score;rang;points"));
 assert.ok(csv.includes("Catan;Bob;9;1;23;non"), "csv: " + csv);
+
+// --- migration v1 -> v2 : perfMode "match-z" par défaut + recalcul RÉTROACTIF des anciennes parties ---
+mem["ttt:v1"] = JSON.stringify({
+  version: 1,
+  players: [{ id: "x", name: "X", color: "#111111" }, { id: "y", name: "Y", color: "#222222" }],
+  games: [{ id: "g", name: "Catan", complexity: 2.3 }],
+  matches: [{
+    id: "m1", gameId: "g", date: "2025-01-01", createdAt: "t1", notes: "", coopResult: null, teamScore: null,
+    entries: [
+      { playerId: "x", score: 10, rank: 1, rankPoints: 10, perf: 0, points: 23, isRecord: false },
+      { playerId: "y", score: 8, rank: 2, rankPoints: 7, perf: 0, points: 16.1, isRecord: false },
+    ],
+  }],
+  tournaments: [],
+  seeded: true,
+  scoring: { rankPoints: [10, 7, 5, 3, 2, 1], complexityMultiplier: true, perfMode: "percentile", perfCoef: 10 },
+});
+const migrated = store.load();
+assert.strictEqual(migrated.version, 2, "version migrée");
+assert.strictEqual(migrated.scoring.perfMode, "match-z", "nouvelle formule par défaut appliquée");
+assert.strictEqual(migrated.scoring.matchZDiv, 6, "diviseur par défaut renseigné");
+// recalcul rétroactif : scores [10, 8] -> mu 9, sigma 1, z gagnant = 1 -> perf = 10/6 = 1.7 -> points = (10+1.667)*2.3 = 26.8
+const mm = migrated.matches[0];
+assert.strictEqual(mm.entries[0].perf, 1.7, "perf recalculée en match-z sur l'ancienne partie");
+assert.strictEqual(mm.entries[0].points, 26.8, "points recalculés rétroactivement");
+assert.strictEqual(mm.entries[1].perf, 0, "perdant sous la moyenne -> 0");
+// la migration ne s'applique qu'une fois
+assert.strictEqual(store.load().version, 2);
+assert.strictEqual(store.load().scoring.perfMode, "match-z");
 
 console.log("store.test.js : OK (tous les tests passent)");

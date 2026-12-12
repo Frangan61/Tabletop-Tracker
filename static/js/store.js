@@ -5,7 +5,7 @@
 
   function defaultState() {
     return {
-      version: 1,
+      version: 2,
       players: [],
       games: [],
       matches: [],
@@ -60,7 +60,7 @@
       }
       const data = JSON.parse(raw);
       const base = defaultState();
-      return {
+      const state = {
         version: data.version || 1,
         players: Array.isArray(data.players) ? data.players : [],
         games: Array.isArray(data.games) ? data.games : [],
@@ -69,6 +69,16 @@
         seeded: !!data.seeded,
         scoring: Object.assign(base.scoring, data.scoring || {}),
       };
+      // Migration v1 -> v2 : nouvelle perf par défaut "match-z" (z-score dans la partie, petit bonus),
+      // appliquée UNE FOIS avec recalcul rétroactif de toutes les parties existantes.
+      if ((state.version || 1) < 2) {
+        state.version = 2;
+        if (state.scoring.perfMode === "percentile" || state.scoring.perfMode === "zscore") state.scoring.perfMode = "match-z";
+        if (typeof state.scoring.matchZDiv !== "number" || !(state.scoring.matchZDiv > 0)) state.scoring.matchZDiv = 6;
+        save(state);
+        return recalculateAll(state);
+      }
+      return state;
     } catch (e) {
       return defaultState();
     }
@@ -131,6 +141,7 @@
       duel: !!data.duel || data.mode === "duel" || data.mode === "duo",
       bestPlayers: typeof data.bestPlayers === "number" && data.bestPlayers >= 1 ? Math.round(data.bestPlayers) : null,
       favorite: !!data.favorite,
+      lowestScoreWins: !!data.lowestScoreWins,
       tags: normalizeTags(data.tags || []),
       image: data.image || null,
       createdAt: new Date().toISOString(),
@@ -231,7 +242,7 @@
     }
     const base = defaultState();
     const state = {
-      version: 1,
+      version: 2,
       players: data.players,
       games: data.games,
       matches: data.matches,

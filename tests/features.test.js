@@ -24,6 +24,8 @@ assert.ok(!settingsSrc.includes('"2700"'), "le mot de passe en clair ne doit pas
 
 // --- resetMatches : supprime les parties, garde joueurs/jeux ---
 let s = store.defaultState();
+s.scoring.perfMode = "percentile"; // fige l'ancienne formule pour les assertions chiffrées (full/podium)
+store.save(s);
 const p1 = store.addPlayer(s, "Alice");
 const p2 = store.addPlayer(s, "Bob");
 const g = store.addGame(s, { name: "Catan", complexity: 2.3, tags: "Stratégie, Commerce", duration: 60 });
@@ -72,6 +74,22 @@ const dB = lbPodium.find((r) => r.playerId === p2.id).points;
 assert.strictEqual(dA, 39.1, "podium Alice = (10+7)*2.3");
 assert.strictEqual(dB, 39.1, "podium Bob = (7+10)*2.3 -> egalite parfaite");
 assert.notStrictEqual(fA, dA, "les deux modes different bien quand perf > 0");
+
+// --- leaderboard : mode "rank" (points de rang seuls : ni poids BGG ni perf) ---
+const lbRank = scoring.leaderboard(st2, null, "rank");
+const rA = lbRank.find((r) => r.playerId === p1.id).points;
+const rB = lbRank.find((r) => r.playerId === p2.id).points;
+assert.strictEqual(rA, 17, "rank Alice = 10 + 7 (poids 2.3 ignoré)");
+assert.strictEqual(rB, 17, "rank Bob = 7 + 10");
+const m103 = st2.matches.find((m) => m.date === "2025-01-03");
+const eA = m103.entries.find((e) => e.playerId === p1.id);
+assert.strictEqual(eA.rankPoints, 10);
+assert.strictEqual(scoring.entryPoints(st2, m103, eA, st2.scoring, "rank"), 10, "rank : rang seul, pas de poids ni perf");
+assert.strictEqual(scoring.entryPoints(st2, m103, eA, st2.scoring, "podium"), 23, "podium : 10 x 2.3");
+assert.strictEqual(scoring.entryPoints(st2, m103, eA, st2.scoring, "full"), 23, "full : perf 0 ici -> 23 aussi");
+// comparaison avec mode rank : mêmes points que le leaderboard rank
+const cmpRank = stats.comparePlayers(store.load(), [p1.id, p2.id], null, "rank", true);
+assert.strictEqual(cmpRank.find((d) => d.player.id === p1.id).points, 17, "comparePlayers propage le mode rank");
 
 // --- headToHead ---
 const duel = stats.headToHead(st2, p1.id, p2.id, null);
