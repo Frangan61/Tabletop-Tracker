@@ -160,7 +160,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Fiche jeu éditable** : tags ajoutables/supprimables, ⭐ favori, 👍 meilleur à N joueurs (BGG Best)
 - **Recherche de jeu** 🎯 : filtres nombre de joueurs, 👍 Best, durée max, tags, nom, ⭐ favoris
 - **Classement** : 4 catégories (⚔️ Compétitif / 🏓 Duel 1v1 / 🤝 Coopératif / 👥 Duo / 📊 Tout),
-  2 formules (complète rang+perf × poids / podium seul), filtres de période, **comparaison de
+  3 formules (complète rang+perf × poids / podium seul rang × poids / **rang seul** sans poids ni perf),
+  filtres de période, **comparaison de
   joueurs cochés sur les parties communes uniquement** + **⚔️ face-à-face** à 2 joueurs
 - **Page perso par joueur** : historique, records, stats 5/10 dernières parties, courbes d'évolution
 - **Nouvelle partie** : autocomplétion du jeu, aperçu des rangs/points en direct, mode coop

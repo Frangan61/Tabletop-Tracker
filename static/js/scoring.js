@@ -97,13 +97,13 @@
 
   // Points d'une entrée selon le mode d'affichage :
   // "full" = points stockés (rang + perf) × poids ; "podium" = rang seul × poids (sans bonus de score)
+  // "rank" = points de rang seuls (ni poids BGG, ni perf)
   function entryPoints(state, match, entry, config, mode) {
     const game = state.games.find((g) => g.id === match.gameId) || { complexity: 1 };
     const weight = weightFor(game, config);
-    if (mode === "podium") {
-      const base = typeof entry.rankPoints === "number" ? entry.rankPoints : rankPointsFor(entry.rank, config);
-      return round1(base * weight);
-    }
+    const base = typeof entry.rankPoints === "number" ? entry.rankPoints : rankPointsFor(entry.rank, config);
+    if (mode === "rank") return round1(base);
+    if (mode === "podium") return round1(base * weight);
     return entry.points || 0;
   }
 

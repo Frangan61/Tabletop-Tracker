@@ -34,7 +34,8 @@
       h("label", { for: "mode", text: "Formule :", style: "margin:0" }),
       h("select", { id: "mode" },
         h("option", { value: "full", text: "Complète (rang + perf score × poids BGG)" }),
-        h("option", { value: "podium", text: "Podium seul (rang × poids BGG, sans bonus de score)" })
+        h("option", { value: "podium", text: "Podium seul (rang × poids BGG, sans bonus de score)" }),
+        h("option", { value: "rank", text: "Rang seul (ni poids BGG, ni perf)" })
       ),
       h("label", { text: "Catégories :", style: "margin:0" }),
       h("span", { id: "cats", style: "display:inline-flex;gap:10px;flex-wrap:wrap;align-items:center" },
@@ -68,7 +69,7 @@
     }
 
     function currentMode() {
-      return toolbar.querySelector("#mode").value === "podium" ? "podium" : "full";
+      return toolbar.querySelector("#mode").value || "full";
     }
 
     function renderBoard() {
