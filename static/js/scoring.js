@@ -2,18 +2,21 @@
   "use strict";
 
   const DEFAULT_SCORING = {
-    rankPoints: [10, 7, 5, 3, 2, 1],
+    rankPoints: [10, 8, 7, 6, 5, 4], // aplati (resserre les écarts entre joueurs)
     complexityMultiplier: true,
-    perfMode: "percentile", // "percentile" | "zscore"
+    softWeight: true, // poids adouci : 1 + (complexité-1)/2 -> plage 1..3 au lieu de 1..5
+    perfMode: "match-z", // "match-z" (défaut) | "percentile" | "zscore"
     perfCoef: 10, // points de perf max (percentile=1 ou z clampe a 3 selon le mode)
+    matchZDiv: 6, // mode match-z : perf = coef * clamp(z,0,3) / matchZDiv -> bonus max = coef/2 (petit bonus)
   };
 
   function round1(n) {
     return Math.round(n * 10) / 10;
   }
 
-  function computeRanks(scores) {
-    return scores.map((s) => 1 + scores.filter((x) => x > s).length);
+  // invert=true : le PLUS PETIT score gagne (jeux type golf)
+  function computeRanks(scores, invert) {
+    return scores.map((s) => 1 + scores.filter((x) => (invert ? x < s : x > s)).length);
   }
 
   function rankPointsFor(rank, config) {
@@ -23,8 +26,10 @@
   }
 
   function weightFor(game, config) {
+    if (!config.complexityMultiplier) return 1;
     const w = game && typeof game.complexity === "number" && game.complexity > 0 ? game.complexity : 1;
-    return config.complexityMultiplier ? w : 1;
+    if (config.softWeight === false) return w; // poids brut 1..5 (option désactivée)
+    return 1 + (w - 1) / 2; // poids adouci 1..3 par défaut (option D : resserre les écarts)
   }
 
   // Tous les scores bruts des parties PRECEDENTES de ce jeu (tous joueurs confondus)
@@ -39,19 +44,36 @@
   }
 
   // Bonus dynamique : position du score dans l'historique du jeu.
-  function perfPoints(history, score, config) {
+  // invert=true (plus petit score gagne) : battre l'historique = score PLUS PETIT.
+  function perfPoints(history, score, config, invert) {
     if (!history.length) return 0;
     const mode = config.perfMode === "zscore" ? "zscore" : "percentile";
     const coef = typeof config.perfCoef === "number" && config.perfCoef >= 0 ? config.perfCoef : DEFAULT_SCORING.perfCoef;
     if (mode === "zscore") {
       const mu = history.reduce((a, b) => a + b, 0) / history.length;
       const sigma = Math.sqrt(history.reduce((a, b) => a + (b - mu) * (b - mu), 0) / history.length);
-      if (sigma < 1e-9) return score > mu ? coef : 0;
+      if (sigma < 1e-9) return invert ? (score < mu ? coef : 0) : (score > mu ? coef : 0);
       const z = (score - mu) / sigma;
-      return coef * Math.min(Math.max(z, 0), 3) / 3;
+      return coef * Math.min(Math.max(invert ? -z : z, 0), 3) / 3;
     }
-    const below = history.filter((s) => s < score).length;
-    return coef * (below / history.length);
+    const beaten = history.filter((s) => (invert ? s > score : s < score)).length;
+    return coef * (beaten / history.length);
+  }
+
+  // perf "match-z" : z-score du score DANS la partie courante (moyenne/écart-type des scores du match),
+  // PAS l'historique -> fonctionne dès la 1re partie et est insensible à l'échelle absolue du jeu
+  // (jeux « course à N points »). Divisé par matchZDiv (défaut 6) pour rester un PETIT bonus.
+  // invert=true : le plus petit score est le meilleur. Ex-aequo général (sigma=0) -> 0 pour tous.
+  function matchZPerf(matchScores, score, config, invert) {
+    const coef = typeof config.perfCoef === "number" && config.perfCoef >= 0 ? config.perfCoef : DEFAULT_SCORING.perfCoef;
+    const div = typeof config.matchZDiv === "number" && config.matchZDiv > 0 ? config.matchZDiv : DEFAULT_SCORING.matchZDiv;
+    const n = matchScores.length;
+    if (n < 2) return 0;
+    const mu = matchScores.reduce((a, b) => a + b, 0) / n;
+    const sigma = Math.sqrt(matchScores.reduce((a, b) => a + (b - mu) * (b - mu), 0) / n);
+    if (sigma < 1e-9) return 0;
+    const z = (score - mu) / sigma;
+    return coef * Math.min(Math.max(invert ? -z : z, 0), 3) / div;
   }
 
   function computeMatchResults(state, input) {
@@ -59,15 +81,19 @@
     const game = state.games.find((g) => g.id === input.gameId) || { complexity: 1 };
     const weight = weightFor(game, config);
     const scores = input.entries.map((e) => e.score);
+    const invert = !!game.lowestScoreWins;
     // Jeu coopératif : victoire -> rang 1 pour tous ; défaite -> dernier rang ex-aequo pour tous
-    const ranks = game.coop && input.coopResult === "loss" ? scores.map(() => scores.length) : computeRanks(scores);
+    const ranks = game.coop && input.coopResult === "loss" ? scores.map(() => scores.length) : computeRanks(scores, invert);
     const history = historyScores(state, input.gameId, input.date);
     const maxHist = history.length ? Math.max.apply(null, history) : null;
+    const minHist = history.length ? Math.min.apply(null, history) : null;
+    const perfMode = config.perfMode === "match-z" ? "match-z" : config.perfMode === "zscore" ? "zscore" : "percentile";
     return input.entries.map((e, i) => {
       const base = rankPointsFor(ranks[i], config);
-      // Jeu coopératif : pas de score individuel -> pas de perf dynamique
-      const perf = game.coop ? 0 : perfPoints(history, e.score, config);
-      const isRecord = maxHist !== null && e.score > maxHist;
+      // Jeu coopératif : pas de score individuel -> pas de perf dynamique.
+      // match-z : perf relative à la partie en cours (pas besoin d'historique) ; sinon vs l'historique.
+      const perf = game.coop ? 0 : perfMode === "match-z" ? matchZPerf(scores, e.score, config, invert) : perfPoints(history, e.score, config, invert);
+      const isRecord = history.length ? (invert ? e.score < minHist : e.score > maxHist) : false;
       return {
         playerId: e.playerId,
         score: e.score,
@@ -93,13 +119,13 @@
 
   // Points d'une entrée selon le mode d'affichage :
   // "full" = points stockés (rang + perf) × poids ; "podium" = rang seul × poids (sans bonus de score)
+  // "rank" = points de rang seuls (ni poids BGG, ni perf)
   function entryPoints(state, match, entry, config, mode) {
     const game = state.games.find((g) => g.id === match.gameId) || { complexity: 1 };
     const weight = weightFor(game, config);
-    if (mode === "podium") {
-      const base = typeof entry.rankPoints === "number" ? entry.rankPoints : rankPointsFor(entry.rank, config);
-      return round1(base * weight);
-    }
+    const base = typeof entry.rankPoints === "number" ? entry.rankPoints : rankPointsFor(entry.rank, config);
+    if (mode === "rank") return round1(base);
+    if (mode === "podium") return round1(base * weight);
     return entry.points || 0;
   }
 
@@ -113,12 +139,14 @@
     return "versus";
   }
 
-  // Filtre de catégorie sur les matchs : "versus" | "duel" | "coop" | "duo" | "all"
+  // Filtre de catégorie sur les matchs : "all", une catégorie, ou un TABLEAU de catégories
   function categoryFilter(state, category) {
     if (!category || category === "all") return null;
+    const cats = Array.isArray(category) ? category : [category];
+    if (!cats.length || cats.includes("all")) return null;
     return (m) => {
       const g = state.games.find((x) => x.id === m.gameId);
-      return catOf(g) === category;
+      return cats.includes(catOf(g));
     };
   }
 
@@ -170,6 +198,7 @@
     weightFor,
     historyScores,
     perfPoints,
+    matchZPerf,
     entryPoints,
     catOf,
     categoryFilter,
