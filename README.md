@@ -129,6 +129,73 @@ en Wi-Fi partagé (`HOST=0.0.0.0`), chacun écrit dans son propre navigateur —
 enregistre les parties, puis partage le JSON export. ⚠️ `HOST=0.0.0.0` = aucune authentification,
 à n'utiliser que sur un Wi-Fi de confiance.
 
+## 📱 APK Android autonome (Capacitor) — ouvrir l'app sans rien lancer
+
+L'app web est embarquée telle quelle dans une vraie app Android grâce à **Capacitor** (`webDir = static`) :
+**plus besoin de serveur, de Termux ni de PowerShell sur le téléphone** — on ouvre l'icône, c'est tout.
+Les données restent sur l'appareil (`localStorage`), et le partage de parties entre appareils se fait
+par **codes `TTT1:`** (🔗 Partager → copier le code → ⚙ Paramètres → importer chez l'autre).
+
+### Build de l'APK (une seule fois, sur un PC Windows)
+Prérequis : **Node.js LTS**, **Android Studio** (avec SDK Android) + **JDK 21** (Capacitor 7 compile
+en « source release 21 » : Temurin 21, ex. `winget install EclipseAdoptium.Temurin.21.JDK`,
+puis `setx JAVA_HOME "C:\Program Files\Eclipse Adoptium\jdk-21..."` — AGP accepte 17+, mais le code
+Capacitor exige 21).
+```powershell
+cd C:\Users\Paul\Tabletop-Tracker
+git checkout main
+git pull
+npm install                 # installe @capacitor/* (devDependencies)
+npx cap add android         # génère le projet android/ (une fois)
+npx cap sync                # copie static/ dans le projet Android
+npx cap open android        # ouvre Android Studio
+# Dans Android Studio : menu Build > Build Bundle(s) / APK(s) > Build APK(s)
+# ou en ligne de commande :
+cd android
+.\gradlew.bat assembleDebug
+# APK généré : android\app\build\outputs\apk\debug\app-debug.apk
+```
+> 💡 **APK déjà prêt** : une version debug buildée (Capacitor 7.6, JDK 21, compileSdk 35) est disponible
+> sur la branche `apk/v0.1.0` :
+> `https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk`
+> Sur Linux, `tools/build-apk-linux.sh` refait le build complet sans Android Studio.
+
+### 🔄 Mise à jour de l'APK en un appui (sans re-télécharger à la main)
+Au lancement, l'APK compare sa version à `apk/version.json` (branche `apk/v0.1.0`). Si une version plus
+récente existe, une bannière « ⬇️ Mise à jour disponible — Télécharger l'APK » s'affiche en haut :
+- un appui ouvre le lien de l'APK dans **Chrome** (plugin `@capacitor/browser`) → téléchargement ;
+- tu appuies sur la notification de téléchargement → l'**installateur Android** s'ouvre → Installer ;
+- ✅ **tes données sont conservées** (même app, localStorage identique).
+- À faire une seule fois : autoriser Chrome à « installer des applications inconnues »
+  (Paramètres → Applications → Accès spécial → Installer des apps inconnues → Chrome → Autoriser).
+- Chaque nouveau build publié sur `apk/v0.1.0` met à jour `version.json` + l'APK : la bannière réapparaît.
+
+### Installer l'APK sur un téléphone
+- Copier `app-debug.apk` sur le téléphone (message, Drive, câble USB…), puis ouvrir le fichier
+  → autoriser « Installer depuis cette source » (sources inconnues) → Installer.
+- Ou via USB avec ADB : `adb install android\app\build\outputs\apk\debug\app-debug.apk`
+- **Pas besoin du Play Store** (distribution « sideload » gratuite). Pour publier sur le Play : compte
+  développeur (25 $ unique) + build release signé.
+
+### Mettre à jour l'app après un `git pull`
+```powershell
+cd C:\Users\Paul\Tabletop-Tracker
+git checkout main
+git pull
+npx cap sync
+cd android
+.\gradlew.bat assembleDebug
+# réinstaller l'APK sur le téléphone (les données localStorage sont conservées)
+```
+
+### Notes APK
+- La recherche **BGG** passe par le proxy local `/api/bgg/...` : dans l'APK (sans serveur), elle
+  affiche « API indisponible » → **saisie manuelle** du jeu (le formulaire existe). En Wi-Fi avec le
+  serveur lancé (`HOST=0.0.0.0 py server.py` sur un autre appareil), la recherche BGG refonctionne
+  si l'app pointe dessus — sinon, saisie manuelle.
+- Les liens externes (ex. « Voir sur BGG ↗ ») s'ouvrent dans le navigateur du téléphone
+  (plugin `@capacitor/browser`).
+
 ## 🔑 Clé API BoardGameGeek (optionnel)
 
 L'API XML2 de BGG exige une clé d'application (gratuite, profil BGG → *Developer*). Lancez avec :
@@ -144,12 +211,18 @@ points du joueur = (points_de_rang(rang) + perf) × poids_BGG(jeu)   (si multipl
 ```
 
 - Points de rang par défaut : 1er = 10, 2e = 7, 3e = 5, 4e = 3, 5e = 2, 6e+ = 1
-- **perf dynamique** : compare le score brut à **tous les scores des parties précédentes du même
-  jeu** — mode **percentile** (défaut : `perf = coef × % de scores historiques battus`) ou
-  **zscore** (`coef × clamp(z,0,3)/3`) ; `perf = 0` sans historique ; ex-aequo = même rang
-- Exemple : victoire (10) avec un score à 90 % de l'historique, poids 2.3 → (10+9)×2.3 ≈ 43,7 pts
+- **perf dynamique** — 3 modes au choix dans ⚙ Paramètres :
+  - **match-z (défaut, recommandé)** : z-score du score **dans la partie en cours**
+    (`perf = coef × clamp(z,0,3) / diviseur`, diviseur = 6 par défaut → **petit bonus**, max `coef/2`)
+    → marche dès la 1ʳᵉ partie et est insensible à l'échelle absolue du score (jeux « course à N points ») ;
+    ex-aequo général = 0 pour tous
+  - **percentile** : `perf = coef × % des scores historiques du jeu battus` (0 sans historique)
+  - **zscore** : `coef × clamp(z,0,3)/3` vs l'historique du jeu
+  - ex-aequo = même rang ; jeux 🏌️ « plus petit score gagne » : inversion gérée dans tous les modes
+- Exemple (match-z) : partie à 3 joueurs, scores 100/96/90, victoire poids 1 → z≈1,14 → perf≈1,9 → (10+1,9)×1 ≈ 11,9 pts
 
-Les points sont stockés avec la partie ; bouton « Recalculer toutes les parties » dans ⚙ Paramètres.
+Les points sont stockés avec la partie ; bouton « Recalculer toutes les parties » dans ⚙ Paramètres
+(la migration vers `match-z` est automatique et **rétroactive** sur les anciennes parties).
 
 ## 🎮 Fonctionnalités
 
@@ -160,7 +233,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Fiche jeu éditable** : tags ajoutables/supprimables, ⭐ favori, 👍 meilleur à N joueurs (BGG Best)
 - **Recherche de jeu** 🎯 : filtres nombre de joueurs, 👍 Best, durée max, tags, nom, ⭐ favoris
 - **Classement** : 4 catégories (⚔️ Compétitif / 🏓 Duel 1v1 / 🤝 Coopératif / 👥 Duo / 📊 Tout),
-  2 formules (complète rang+perf × poids / podium seul), filtres de période, **comparaison de
+  3 formules (complète rang+perf × poids / podium seul rang × poids / **rang seul** sans poids ni perf),
+  filtres de période, **comparaison de
   joueurs cochés sur les parties communes uniquement** + **⚔️ face-à-face** à 2 joueurs
 - **Page perso par joueur** : historique, records, stats 5/10 dernières parties, courbes d'évolution
 - **Nouvelle partie** : autocomplétion du jeu, aperçu des rangs/points en direct, mode coop
@@ -176,6 +250,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 ```
 Tabletop-Tracker/
 ├── server.py               # serveur local (loopback) : statiques + proxy API BGG
+├── capacitor.config.json   # wrapper APK Android (webDir = static) — app autonome sans serveur
+├── package.json            # dépendances Capacitor (@capacitor/core/android/cli/browser)
 ├── tools/bump_cache.py     # bump de version du cache PWA (?v=N) à chaque déploiement
 ├── static/
 │   ├── *.html              # 9 pages
@@ -183,7 +259,7 @@ Tabletop-Tracker/
 │   ├── manifest.webmanifest / sw.js / icons/
 │   └── js/                 # scoring, store, stats, charts, bgg, share, tournament,
 │                           # seed-games, app + page-*.js (une page par fichier)
-└── tests/                  # 11 suites de tests Node (aucun framework requis)
+└── tests/                  # 12 suites de tests Node (aucun framework requis)
 ```
 
 ## 🧪 Tests
@@ -193,6 +269,7 @@ node tests/app.test.js          # h(), autocomplétion/filtrage
 node tests/scoring.test.js      # rangs, pondération BGG, perf dynamique
 node tests/store.test.js        # CRUD, persistance, recalcul, export/import
 node tests/features.test.js     # mdp hashé, reset, comparaison, podium, face-à-face
+node tests/capacitor.test.js     # wrapper APK : config valide, webDir autonome
 node tests/coop.test.js         # coop/duo, catégories, parties communes
 node tests/share.test.js        # codes TTT1: encode/decode/import, anti-doublon, rectif jeu
 node tests/seed.test.js         # 50 jeux de base
