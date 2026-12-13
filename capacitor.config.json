@@ -1,0 +1,9 @@
+{
+  "appId": "com.frangan61.tabletoptracker",
+  "appName": "TableTop Tracker",
+  "webDir": "static",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
