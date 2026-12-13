@@ -1,6 +1,41 @@
 (function (root) {
   "use strict";
 
+  // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
+  const APP_VERSION = "0.1.2";
+  const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
+
+  // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
+  function compareVersions(a, b) {
+    const pa = String(a).split(".").map((x) => parseInt(x, 10) || 0);
+    const pb = String(b).split(".").map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  // Dans l'APK uniquement : si une version plus récente existe, affiche une bannière
+  // « Télécharger l'APK » (ouvert dans le navigateur système via @capacitor/browser).
+  async function checkUpdate(nav) {
+    if (!root.Capacitor || !root.Capacitor.Plugins || !root.Capacitor.Plugins.Browser) return; // PWA/navigateur : rien
+    try {
+      const r = await fetch(UPDATE_JSON_URL, { cache: "no-store" });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (!data || !data.version || !data.apk) return;
+      if (compareVersions(data.version, APP_VERSION) <= 0) return;
+      const bar = h("div", {
+        style: "background:#123a5e;color:#cfe8ff;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap",
+      },
+        h("span", { text: "⬇️ Mise à jour v" + data.version + " disponible" + (data.notes ? " — " + data.notes : "") + ". L'installation conserve tes données." }),
+        h("button", { class: "secondary", text: "Télécharger l'APK", onclick: () => root.Capacitor.Plugins.Browser.open({ url: data.apk }) })
+      );
+      nav.parentNode.insertBefore(bar, nav);
+    } catch (_) { /* hors ligne : on ignore silencieusement */ }
+  }
+
   function h(tag, attrs) {
     const el = document.createElement(tag);
     attrs = attrs || {};
@@ -252,6 +287,7 @@
     rootEl.appendChild(flash);
     rootEl.appendChild(main);
     initNav(page);
+    checkUpdate(nav);
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
@@ -271,5 +307,5 @@
 
   root.TTT = root.TTT || {};
   root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText };
-  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce };
+  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate };
 })(typeof window !== "undefined" ? window : globalThis);

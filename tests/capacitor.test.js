@@ -41,4 +41,11 @@ assert.ok(pkg.devDependencies["@capacitor/browser"], "@capacitor/browser déclar
 // .gitignore exclut les artefacts de build
 assert.ok(fs.existsSync(path.join(root, ".gitignore")), ".gitignore présent");
 
+// mise à jour in-app de l'APK : version embarquée + manifeste version.json + bannière de téléchargement
+const appjs = fs.readFileSync(path.join(root, "static", "js", "app.js"), "utf8");
+assert.ok(/APP_VERSION = "[0-9]+\.[0-9]+\.[0-9]+"/.test(appjs), "APP_VERSION embarquée");
+assert.ok(appjs.includes("UPDATE_JSON_URL"), "UPDATE_JSON_URL (version.json sur la branche apk/)");
+assert.ok(appjs.includes("checkUpdate"), "checkUpdate présent");
+assert.ok(appjs.includes("@capacitor/browser") || appjs.includes("Plugins.Browser"), "téléchargement via @capacitor/browser");
+
 console.log("capacitor.test.js : OK (config valide, webDir=static autonome, 9 pages, package.json, .gitignore)");

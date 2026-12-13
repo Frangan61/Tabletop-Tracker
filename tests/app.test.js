@@ -92,4 +92,13 @@ const m2 = TTT.store.addMatch(st, { gameId: g.id, date: "2025-01-02", entries: [
 TTT.dom.deleteMatchButton(st, m2.id)._l.click();
 assert.strictEqual(TTT.store.load().matches.length, 1, "annulation = la partie reste");
 
-console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton)");
+// --- compareVersions (mise à jour in-app de l'APK) ---
+const { compareVersions, APP_VERSION } = TTT.util;
+assert.strictEqual(typeof APP_VERSION, "string");
+assert.strictEqual(compareVersions("0.1.2", "0.1.1"), 1, "0.1.2 > 0.1.1");
+assert.strictEqual(compareVersions("0.1.1", "0.1.1"), 0);
+assert.strictEqual(compareVersions("0.1.0", "0.1.2"), -1);
+assert.strictEqual(compareVersions("0.1.10", "0.1.9"), 1, "comparaison numérique, pas lexicographique");
+assert.strictEqual(compareVersions("0.2", "0.1.9"), 1);
+
+console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions)");
