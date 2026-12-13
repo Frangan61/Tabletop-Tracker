@@ -23,12 +23,11 @@ if ! grep -q "app-update-plugin" "$ANDROID/app/build.gradle"; then
   sed -i "s|implementation project(':capacitor-android')|implementation project(':capacitor-android')\n    implementation project(':app-update-plugin')|" "$ANDROID/app/build.gradle"
 fi
 
-# 3) MainActivity : enregistre le plugin
-PKG_DIR=$(find "$ANDROID/app/src/main/java" -mindepth 1 -maxdepth 5 -type d | head -1)
-PKG=$(basename "$PKG_DIR")
-PKG_PARENT=$(basename "$(dirname "$PKG_DIR")")
-FULL_PKG="$PKG_PARENT.$PKG"
-cat > "$ANDROID/app/src/main/java/$PKG_PARENT/$PKG/MainActivity.java" <<EOF
+# 3) MainActivity : enregistre le plugin (on part du fichier MainActivity.java existant)
+MAIN=$(find "$ANDROID/app/src/main/java" -name MainActivity.java | head -1)
+[ -n "$MAIN" ] || { echo "MainActivity.java introuvable" >&2; exit 1; }
+FULL_PKG=$(sed -n 's/^package \(.*\);/\1/p' "$MAIN" | head -1)
+cat > "$MAIN" <<EOF
 package $FULL_PKG;
 
 import android.os.Bundle;
