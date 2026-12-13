@@ -15,6 +15,8 @@ const stats = require("../static/js/stats.js");
 
 let s = store.defaultState();
 s.scoring.perfMode = "percentile"; // fige l'ancienne formule pour les assertions chiffrées
+s.scoring.rankPoints = [10, 7, 5, 3, 2, 1];
+s.scoring.softWeight = false;
 store.save(s);
 const paul = store.addPlayer(s, "Paul");
 const alexis = store.addPlayer(s, "Alexis");

@@ -17,6 +17,8 @@ const share = require("../static/js/share.js");
 function freshState() {
   const st = store.defaultState();
   st.scoring.perfMode = "percentile";
+  st.scoring.rankPoints = [10, 7, 5, 3, 2, 1];
+  st.scoring.softWeight = false;
   return st;
 }
 

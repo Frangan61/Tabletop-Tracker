@@ -25,6 +25,8 @@ assert.ok(!settingsSrc.includes('"2700"'), "le mot de passe en clair ne doit pas
 // --- resetMatches : supprime les parties, garde joueurs/jeux ---
 let s = store.defaultState();
 s.scoring.perfMode = "percentile"; // fige l'ancienne formule pour les assertions chiffrées (full/podium)
+s.scoring.rankPoints = [10, 7, 5, 3, 2, 1];
+s.scoring.softWeight = false;
 store.save(s);
 const p1 = store.addPlayer(s, "Alice");
 const p2 = store.addPlayer(s, "Bob");

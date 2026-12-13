@@ -5,7 +5,7 @@
 
   function defaultState() {
     return {
-      version: 2,
+      version: 3,
       players: [],
       games: [],
       matches: [],
@@ -69,12 +69,16 @@
         seeded: !!data.seeded,
         scoring: Object.assign(base.scoring, data.scoring || {}),
       };
-      // Migration v1 -> v2 : nouvelle perf par défaut "match-z" (z-score dans la partie, petit bonus),
-      // appliquée UNE FOIS avec recalcul rétroactif de toutes les parties existantes.
-      if ((state.version || 1) < 2) {
-        state.version = 2;
-        if (state.scoring.perfMode === "percentile" || state.scoring.perfMode === "zscore") state.scoring.perfMode = "match-z";
+      // Migrations (une seule fois, avec recalcul rétroactif de toutes les parties) :
+      // v1 -> v2 : perf par défaut "match-z" (z-score dans la partie, petit bonus)
+      // v2 -> v3 : option D — points de rang aplatis [10,8,7,6,5,4] (si valeurs par défaut) + poids adouci 1..3
+      if ((state.version || 1) < 3) {
+        const v = state.version || 1;
+        if (v < 2 && (state.scoring.perfMode === "percentile" || state.scoring.perfMode === "zscore")) state.scoring.perfMode = "match-z";
         if (typeof state.scoring.matchZDiv !== "number" || !(state.scoring.matchZDiv > 0)) state.scoring.matchZDiv = 6;
+        if (Array.isArray(state.scoring.rankPoints) && state.scoring.rankPoints.join(",") === "10,7,5,3,2,1") state.scoring.rankPoints = [10, 8, 7, 6, 5, 4];
+        if (typeof state.scoring.softWeight !== "boolean") state.scoring.softWeight = true;
+        state.version = 3;
         save(state);
         return recalculateAll(state);
       }

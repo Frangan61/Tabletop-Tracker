@@ -2,8 +2,9 @@
   "use strict";
 
   const DEFAULT_SCORING = {
-    rankPoints: [10, 7, 5, 3, 2, 1],
+    rankPoints: [10, 8, 7, 6, 5, 4], // aplati (resserre les écarts entre joueurs)
     complexityMultiplier: true,
+    softWeight: true, // poids adouci : 1 + (complexité-1)/2 -> plage 1..3 au lieu de 1..5
     perfMode: "match-z", // "match-z" (défaut) | "percentile" | "zscore"
     perfCoef: 10, // points de perf max (percentile=1 ou z clampe a 3 selon le mode)
     matchZDiv: 6, // mode match-z : perf = coef * clamp(z,0,3) / matchZDiv -> bonus max = coef/2 (petit bonus)
@@ -25,8 +26,10 @@
   }
 
   function weightFor(game, config) {
+    if (!config.complexityMultiplier) return 1;
     const w = game && typeof game.complexity === "number" && game.complexity > 0 ? game.complexity : 1;
-    return config.complexityMultiplier ? w : 1;
+    if (config.softWeight === false) return w; // poids brut 1..5 (option désactivée)
+    return 1 + (w - 1) / 2; // poids adouci 1..3 par défaut (option D : resserre les écarts)
   }
 
   // Tous les scores bruts des parties PRECEDENTES de ce jeu (tous joueurs confondus)

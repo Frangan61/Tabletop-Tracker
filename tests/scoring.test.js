@@ -7,8 +7,8 @@ assert.deepStrictEqual(scoring.computeRanks([10, 20, 20, 5]), [3, 1, 1, 4], "ex-
 assert.deepStrictEqual(scoring.computeRanks([50, 40, 30]), [1, 2, 3]);
 
 // --- rankPointsFor ---
-// config "historique" explicite pour les tests de régression (le défaut est désormais match-z)
-const cfg = Object.assign({}, scoring.DEFAULT_SCORING, { perfMode: "percentile" });
+// config "historique" explicite pour les tests de régression (défauts actuels : match-z + option D)
+const cfg = Object.assign({}, scoring.DEFAULT_SCORING, { perfMode: "percentile", rankPoints: [10, 7, 5, 3, 2, 1], softWeight: false });
 assert.strictEqual(cfg.perfMode, "percentile");
 assert.strictEqual(cfg.perfCoef, 10);
 assert.strictEqual(scoring.rankPointsFor(1, cfg), 10);
@@ -81,7 +81,7 @@ assert.strictEqual(res0[0].perf, 0);
 assert.strictEqual(res0[0].points, 10, "poids g2 = 1");
 
 // --- multiplicateur de complexite desactive ---
-const cfg2 = Object.assign({}, scoring.DEFAULT_SCORING, { complexityMultiplier: false, perfMode: "percentile" });
+const cfg2 = Object.assign({}, scoring.DEFAULT_SCORING, { complexityMultiplier: false, perfMode: "percentile", rankPoints: [10, 7, 5, 3, 2, 1], softWeight: false });
 const state2 = { scoring: cfg2, players: [], games: [{ id: "g1", complexity: 4.8 }], matches: [] };
 const res4 = scoring.computeMatchResults(state2, {
   gameId: "g1",
@@ -186,5 +186,22 @@ assert.strictEqual(rL[0].perf, 1.7, "invert match-z : le plus petit score prend 
 // matchZPerf direct : diviseur configurable
 const cfgMZ2 = Object.assign({}, cfgMZ, { matchZDiv: 12 });
 assert.strictEqual(scoring.matchZPerf([60, 55], 60, cfgMZ2, false), 10 / 12, "diviseur 12 -> bonus encore plus petit");
+
+// --- option D : points de rang aplatis [10,8,7,6,5,4] + poids adouci 1..3 (nouveaux défauts) ---
+assert.deepStrictEqual(scoring.DEFAULT_SCORING.rankPoints, [10, 8, 7, 6, 5, 4], "rang aplati par défaut");
+assert.strictEqual(scoring.DEFAULT_SCORING.softWeight, true, "poids adouci par défaut");
+assert.strictEqual(scoring.weightFor({ complexity: 2.3 }, scoring.DEFAULT_SCORING), 1.65, "2.3 -> 1+(2.3-1)/2 = 1.65");
+assert.strictEqual(scoring.weightFor({ complexity: 5 }, scoring.DEFAULT_SCORING), 3, "poids adouci max = 3");
+assert.strictEqual(scoring.weightFor({ complexity: 1 }, scoring.DEFAULT_SCORING), 1);
+assert.strictEqual(scoring.weightFor({ complexity: 2.3 }, Object.assign({}, scoring.DEFAULT_SCORING, { softWeight: false })), 2.3, "softWeight off -> poids brut 1..5");
+assert.strictEqual(scoring.weightFor({ complexity: 4.8 }, Object.assign({}, scoring.DEFAULT_SCORING, { complexityMultiplier: false })), 1, "multiplicateur off -> 1");
+// match complet sous les nouveaux défauts : Catan 2.3 -> poids 1.65 ; scores [10,8] -> z=1 -> perf 10/6 = 1.7
+const stD = { scoring: scoring.DEFAULT_SCORING, players: [{ id: "a" }, { id: "b" }], games: [{ id: "c", complexity: 2.3 }], matches: [] };
+const rD = scoring.computeMatchResults(stD, { gameId: "c", date: "2026-12-13", entries: [{ playerId: "a", score: 10 }, { playerId: "b", score: 8 }] });
+assert.strictEqual(rD[0].rankPoints, 10);
+assert.strictEqual(rD[0].perf, 1.7);
+assert.strictEqual(rD[0].points, 19.2, "(10 + 1.667) x 1.65 = 19.25 -> 19.2 (arrondi)");
+assert.strictEqual(rD[1].rankPoints, 8, "2e = 8 (rang aplati)");
+assert.strictEqual(rD[1].points, 13.2, "(8 + 0) x 1.65 = 13.2");
 
 console.log("scoring.test.js : OK (tous les tests passent)");
