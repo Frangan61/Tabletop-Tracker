@@ -23,7 +23,13 @@ for (const a of ["manifest.webmanifest", "sw.js", "styles.css", "js/app.js", "js
 for (const p of pages) {
   const html = fs.readFileSync(path.join(root, "static", p), "utf8");
   assert.ok(!/src="\//.test(html) && !/href="\//.test(html), p + " : chemins relatifs (pas de racine absolue)");
+  // viewport-fit=cover : indispensable pour que env(safe-area-inset-*) soit non nul en edge-to-edge (Android 15)
+  assert.ok(html.includes("viewport-fit=cover"), p + " : viewport-fit=cover (safe areas)");
 }
+// safe-area insets dans le CSS : boutons jamais cachés sous la barre de navigation système (APK)
+const css = fs.readFileSync(path.join(root, "static", "styles.css"), "utf8");
+assert.ok(css.includes("env(safe-area-inset-bottom)"), "styles.css : safe-area bottom (barre de nav)");
+assert.ok(css.includes("env(safe-area-inset-top)"), "styles.css : safe-area top (barre de statut)");
 
 // package.json déclare Capacitor
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
