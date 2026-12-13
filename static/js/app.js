@@ -2,7 +2,7 @@
   "use strict";
 
   // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
-  const APP_VERSION = "0.1.3";
+  const APP_VERSION = "0.1.4";
   const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
 
   // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
@@ -30,7 +30,28 @@
         style: "background:#123a5e;color:#cfe8ff;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap",
       },
         h("span", { text: "⬇️ Mise à jour v" + data.version + " disponible" + (data.notes ? " — " + data.notes : "") + ". L'installation conserve tes données." }),
-        h("button", { class: "secondary", text: "Télécharger l'APK", onclick: () => root.Capacitor.Plugins.Browser.open({ url: data.apk }) })
+        h("button", {
+          class: "secondary", text: "⬇️ Installer la mise à jour",
+          onclick: async function () {
+            this.disabled = true;
+            this.textContent = "Téléchargement…";
+            const plugins = (root.Capacitor && root.Capacitor.Plugins) || {};
+            try {
+              if (plugins.AppUpdate) {
+                // plugin natif : télécharge l'APK dans l'app et ouvre l'installateur système directement
+                await plugins.AppUpdate.downloadAndInstall({ url: data.apk });
+                this.textContent = "Installation lancée ✔";
+              } else if (plugins.Browser) {
+                plugins.Browser.open({ url: data.apk }); // repli : navigateur
+              }
+            } catch (e) {
+              this.disabled = false;
+              this.textContent = "⬇️ Installer la mise à jour";
+              alert("Téléchargement in-app bloqué (" + (e && e.message ? e.message : e) + ").\nAutorise « Installer des applications inconnues » pour TableTop Tracker (Réglages Android → Accès spéciaux), puis réessaie. Sinon, le téléchargement va s'ouvrir dans Chrome.");
+              try { if (plugins.Browser) plugins.Browser.open({ url: data.apk }); } catch (_) {}
+            }
+          }
+        })
       );
       nav.parentNode.insertBefore(bar, nav);
     } catch (_) { /* hors ligne : on ignore silencieusement */ }

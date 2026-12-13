@@ -160,15 +160,20 @@ cd android
 > `https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk`
 > Sur Linux, `tools/build-apk-linux.sh` refait le build complet sans Android Studio.
 
-### 🔄 Mise à jour de l'APK en un appui (sans re-télécharger à la main)
+### 🔄 Mise à jour de l'APK directement dans l'app
 Au lancement, l'APK compare sa version à `apk/version.json` (branche `apk/v0.1.0`). Si une version plus
-récente existe, une bannière « ⬇️ Mise à jour disponible — Télécharger l'APK » s'affiche en haut :
-- un appui ouvre le lien de l'APK dans **Chrome** (plugin `@capacitor/browser`) → téléchargement ;
-- tu appuies sur la notification de téléchargement → l'**installateur Android** s'ouvre → Installer ;
-- ✅ **tes données sont conservées** (même app, localStorage identique).
-- À faire une seule fois : autoriser Chrome à « installer des applications inconnues »
-  (Paramètres → Applications → Accès spécial → Installer des apps inconnues → Chrome → Autoriser).
-- Chaque nouveau build publié sur `apk/v0.1.0` met à jour `version.json` + l'APK : la bannière réapparaît.
+récente existe, une bannière « ⬇️ Mise à jour vX disponible » s'affiche en haut avec un bouton
+**« ⬇️ Installer la mise à jour »** :
+- le **plugin natif local** (`android-plugin/app-update`, injecté par `tools/patch-android-appupdate.sh`)
+  télécharge l'APK **dans l'app** puis ouvre directement l'**installateur Android** — plus besoin de Chrome ;
+- ✅ **tes données sont conservées** (même app, localStorage identique) ;
+- à faire **une seule fois** : autoriser « Installer des applications inconnues » pour **TableTop Tracker**
+  (Paramètres → Applications → Accès spécial → Installer des apps inconnues → TableTop Tracker → Autoriser) ;
+- si le téléchargement in-app est refusé, l'app rebascule automatiquement sur Chrome (`@capacitor/browser`) ;
+- chaque nouveau build publié sur `apk/v0.1.0` met à jour `version.json` + l'APK : la bannière réapparaît.
+
+> Build PC : après `npx cap add android`, lance `./tools/patch-android-appupdate.sh` (une fois) pour
+> enregistrer le plugin, puis `npx cap sync` et build comme d'habitude.
 
 ### Installer l'APK sur un téléphone
 - Copier `app-debug.apk` sur le téléphone (message, Drive, câble USB…), puis ouvrir le fichier

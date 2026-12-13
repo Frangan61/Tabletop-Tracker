@@ -54,6 +54,7 @@ yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || t
 cd "$ROOT"
 npm install --no-fund --no-audit
 [ -d android ] || npx cap add android
+./tools/patch-android-appupdate.sh   # plugin natif d'auto-mise-à-jour (in-app)
 npx cap sync
 echo "sdk.dir=$SDK" > android/local.properties
 cd android

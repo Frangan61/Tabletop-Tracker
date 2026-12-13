@@ -53,4 +53,15 @@ const css2 = fs.readFileSync(path.join(root, "static", "styles.css"), "utf8");
 assert.ok(css2.includes(".table-wrap") && css2.includes("overflow-x: auto"), "styles.css : .table-wrap scrollable");
 assert.ok(appjs.includes("wrapTables") && appjs.includes("MutationObserver"), "app.js : wrapTables (y compris tableaux re-rendus)");
 
+// plugin natif d'auto-mise-à-jour (téléchargement in-app + installateur système, sans passer par Chrome)
+for (const f of ["android-plugin/app-update/build.gradle", "android-plugin/app-update/src/main/AndroidManifest.xml",
+  "android-plugin/app-update/src/main/java/com/frangan61/tabletoptracker/appupdate/AppUpdatePlugin.java",
+  "android-plugin/app-update/src/main/res/xml/file_paths.xml", "tools/patch-android-appupdate.sh"]) {
+  assert.ok(fs.existsSync(path.join(root, f)), "fichier présent : " + f);
+}
+const pluginJava = fs.readFileSync(path.join(root, "android-plugin/app-update/src/main/java/com/frangan61/tabletoptracker/appupdate/AppUpdatePlugin.java"), "utf8");
+assert.ok(pluginJava.includes("REQUEST_INSTALL_PACKAGES") || fs.readFileSync(path.join(root, "android-plugin/app-update/src/main/AndroidManifest.xml"), "utf8").includes("REQUEST_INSTALL_PACKAGES"), "permission REQUEST_INSTALL_PACKAGES");
+assert.ok(pluginJava.includes("FileProvider") && pluginJava.includes("ACTION_VIEW"), "FileProvider + ACTION_VIEW (installateur système)");
+assert.ok(appjs.includes("AppUpdate") && appjs.includes("downloadAndInstall"), "app.js : bouton qui tente l'install in-app (repli navigateur)");
+
 console.log("capacitor.test.js : OK (config valide, webDir=static autonome, 9 pages, package.json, .gitignore)");
