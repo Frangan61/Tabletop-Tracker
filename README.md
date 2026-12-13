@@ -137,7 +137,10 @@ Les données restent sur l'appareil (`localStorage`), et le partage de parties e
 par **codes `TTT1:`** (🔗 Partager → copier le code → ⚙ Paramètres → importer chez l'autre).
 
 ### Build de l'APK (une seule fois, sur un PC Windows)
-Prérequis : **Node.js LTS**, **Android Studio** (avec SDK Android + JDK 17).
+Prérequis : **Node.js LTS**, **Android Studio** (avec SDK Android) + **JDK 21** (Capacitor 7 compile
+en « source release 21 » : Temurin 21, ex. `winget install EclipseAdoptium.Temurin.21.JDK`,
+puis `setx JAVA_HOME "C:\Program Files\Eclipse Adoptium\jdk-21..."` — AGP accepte 17+, mais le code
+Capacitor exige 21).
 ```powershell
 cd C:\Users\Paul\Tabletop-Tracker
 git checkout main
@@ -152,6 +155,11 @@ cd android
 .\gradlew.bat assembleDebug
 # APK généré : android\app\build\outputs\apk\debug\app-debug.apk
 ```
+> 💡 **APK déjà prêt** : une version debug buildée (Capacitor 7.6, JDK 21, compileSdk 35) est disponible
+> sur la branche `apk/v0.1.0` :
+> `https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk`
+> Sur Linux, `tools/build-apk-linux.sh` refait le build complet sans Android Studio.
+
 ### Installer l'APK sur un téléphone
 - Copier `app-debug.apk` sur le téléphone (message, Drive, câble USB…), puis ouvrir le fichier
   → autoriser « Installer depuis cette source » (sources inconnues) → Installer.
