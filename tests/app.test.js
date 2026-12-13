@@ -12,6 +12,7 @@ function makeEl(tag) {
         throw new TypeError("appendChild: parameter 1 is not of type 'Node'");
       }
       this.children.push(c);
+      if (c && typeof c === "object") c.parentElement = this;
       return c;
     },
     removeChild(c) { this.children = this.children.filter((x) => x !== c); },
@@ -101,4 +102,20 @@ assert.strictEqual(compareVersions("0.1.0", "0.1.2"), -1);
 assert.strictEqual(compareVersions("0.1.10", "0.1.9"), 1, "comparaison numérique, pas lexicographique");
 assert.strictEqual(compareVersions("0.2", "0.1.9"), 1);
 
-console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions)");
+// --- wrapTables : chaque <table> est enveloppée dans .table-wrap (scroll horizontal, petits écrans) ---
+const rootEl = makeEl("main");
+const tbl = makeEl("table");
+tbl.tagName = "TABLE"; // le mock expose .tag, le vrai DOM expose .tagName
+const host = makeEl("div");
+host.appendChild(tbl);
+tbl.parentElement = host;
+host.insertBefore = function (n) { this.children.push(n); };
+rootEl.querySelectorAll = () => [tbl];
+TTT.util.wrapTables(rootEl);
+const wrap = host.children.filter((c) => c.attrs && c.attrs.class === "table-wrap");
+assert.strictEqual(wrap.length, 1, "table enveloppée dans .table-wrap");
+assert.strictEqual(wrap[0].children[0], tbl, "la table est dans le wrap");
+TTT.util.wrapTables(rootEl); // idempotent : pas de double wrap
+assert.strictEqual(host.children.filter((c) => c.attrs && c.attrs.class === "table-wrap").length, 1, "pas de double enveloppement");
+
+console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions, wrapTables)");

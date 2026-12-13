@@ -103,6 +103,14 @@ h2 { font-size: 18px; margin: 26px 0 12px; }
 .stat-card .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
 
 table { width: 100%; border-collapse: collapse; }
+/* conteneur scrollable : les tableaux larges ne débordent plus de l'écran (petits écrans / APK) */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 720px) {
+  th, td { padding: 7px 8px; font-size: 13.5px; }
+  th { font-size: 11px; }
+  .topnav a { padding: 6px 8px; }
+  .topnav .brand { margin-right: 8px; }
+}
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
 tr:last-child td { border-bottom: none; }

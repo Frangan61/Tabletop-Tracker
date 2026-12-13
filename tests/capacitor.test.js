@@ -48,4 +48,9 @@ assert.ok(appjs.includes("UPDATE_JSON_URL"), "UPDATE_JSON_URL (version.json sur 
 assert.ok(appjs.includes("checkUpdate"), "checkUpdate présent");
 assert.ok(appjs.includes("@capacitor/browser") || appjs.includes("Plugins.Browser"), "téléchargement via @capacitor/browser");
 
+// tableaux : conteneur scrollable horizontal (.table-wrap) pour éviter le débordement sur petit écran
+const css2 = fs.readFileSync(path.join(root, "static", "styles.css"), "utf8");
+assert.ok(css2.includes(".table-wrap") && css2.includes("overflow-x: auto"), "styles.css : .table-wrap scrollable");
+assert.ok(appjs.includes("wrapTables") && appjs.includes("MutationObserver"), "app.js : wrapTables (y compris tableaux re-rendus)");
+
 console.log("capacitor.test.js : OK (config valide, webDir=static autonome, 9 pages, package.json, .gitignore)");

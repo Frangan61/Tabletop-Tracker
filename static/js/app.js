@@ -2,7 +2,7 @@
   "use strict";
 
   // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
-  const APP_VERSION = "0.1.2";
+  const APP_VERSION = "0.1.3";
   const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
 
   // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
@@ -34,6 +34,32 @@
       );
       nav.parentNode.insertBefore(bar, nav);
     } catch (_) { /* hors ligne : on ignore silencieusement */ }
+  }
+
+  // Enveloppe chaque <table> dans un <div class="table-wrap"> (overflow-x:auto) :
+  // sur petit écran / APK, les tableaux larges scrollent horizontalement AU LIEU de déborder.
+  // MutationObserver pour attraper aussi les tableaux re-rendus dynamiquement (filtres…).
+  function wrapTables(rootEl) {
+    if (!rootEl || typeof rootEl.querySelectorAll !== "function") return;
+    const wrap = (t) => {
+      if (t.tagName === "TABLE" && t.parentElement && !String(t.parentElement.className || "").split(/\s+/).includes("table-wrap")) {
+        const w = h("div", { class: "table-wrap" });
+        t.parentElement.insertBefore(w, t);
+        w.appendChild(t);
+      }
+    };
+    rootEl.querySelectorAll("table").forEach(wrap);
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver((muts) => {
+        for (const m of muts) {
+          for (const n of m.addedNodes) {
+            if (!n || n.nodeType !== 1) continue;
+            if (n.tagName === "TABLE") wrap(n);
+            else if (typeof n.querySelectorAll === "function") n.querySelectorAll("table").forEach(wrap);
+          }
+        }
+      }).observe(rootEl, { childList: true, subtree: true });
+    }
   }
 
   function h(tag, attrs) {
@@ -287,6 +313,7 @@
     rootEl.appendChild(flash);
     rootEl.appendChild(main);
     initNav(page);
+    wrapTables(main);
     checkUpdate(nav);
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -307,5 +334,5 @@
 
   root.TTT = root.TTT || {};
   root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText };
-  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate };
+  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate, wrapTables };
 })(typeof window !== "undefined" ? window : globalThis);
