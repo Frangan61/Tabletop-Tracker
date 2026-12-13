@@ -1,5 +1,5 @@
 {
-  "version": "0.1.3",
+  "version": "0.1.4",
   "apk": "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk",
-  "notes": "tableaux en scroll horizontal (plus de débordement sur petit écran) + safe-area + mise à jour in-app"
+  "notes": "mise à jour 100% in-app (téléchargement + installation directe, sans Chrome)"
 }
