@@ -129,6 +129,55 @@ en Wi-Fi partagé (`HOST=0.0.0.0`), chacun écrit dans son propre navigateur —
 enregistre les parties, puis partage le JSON export. ⚠️ `HOST=0.0.0.0` = aucune authentification,
 à n'utiliser que sur un Wi-Fi de confiance.
 
+## 📱 APK Android autonome (Capacitor) — ouvrir l'app sans rien lancer
+
+L'app web est embarquée telle quelle dans une vraie app Android grâce à **Capacitor** (`webDir = static`) :
+**plus besoin de serveur, de Termux ni de PowerShell sur le téléphone** — on ouvre l'icône, c'est tout.
+Les données restent sur l'appareil (`localStorage`), et le partage de parties entre appareils se fait
+par **codes `TTT1:`** (🔗 Partager → copier le code → ⚙ Paramètres → importer chez l'autre).
+
+### Build de l'APK (une seule fois, sur un PC Windows)
+Prérequis : **Node.js LTS**, **Android Studio** (avec SDK Android + JDK 17).
+```powershell
+cd C:\Users\Paul\Tabletop-Tracker
+git checkout main
+git pull
+npm install                 # installe @capacitor/* (devDependencies)
+npx cap add android         # génère le projet android/ (une fois)
+npx cap sync                # copie static/ dans le projet Android
+npx cap open android        # ouvre Android Studio
+# Dans Android Studio : menu Build > Build Bundle(s) / APK(s) > Build APK(s)
+# ou en ligne de commande :
+cd android
+.\gradlew.bat assembleDebug
+# APK généré : android\app\build\outputs\apk\debug\app-debug.apk
+```
+### Installer l'APK sur un téléphone
+- Copier `app-debug.apk` sur le téléphone (message, Drive, câble USB…), puis ouvrir le fichier
+  → autoriser « Installer depuis cette source » (sources inconnues) → Installer.
+- Ou via USB avec ADB : `adb install android\app\build\outputs\apk\debug\app-debug.apk`
+- **Pas besoin du Play Store** (distribution « sideload » gratuite). Pour publier sur le Play : compte
+  développeur (25 $ unique) + build release signé.
+
+### Mettre à jour l'app après un `git pull`
+```powershell
+cd C:\Users\Paul\Tabletop-Tracker
+git checkout main
+git pull
+npx cap sync
+cd android
+.\gradlew.bat assembleDebug
+# réinstaller l'APK sur le téléphone (les données localStorage sont conservées)
+```
+
+### Notes APK
+- La recherche **BGG** passe par le proxy local `/api/bgg/...` : dans l'APK (sans serveur), elle
+  affiche « API indisponible » → **saisie manuelle** du jeu (le formulaire existe). En Wi-Fi avec le
+  serveur lancé (`HOST=0.0.0.0 py server.py` sur un autre appareil), la recherche BGG refonctionne
+  si l'app pointe dessus — sinon, saisie manuelle.
+- Les liens externes (ex. « Voir sur BGG ↗ ») s'ouvrent dans le navigateur du téléphone
+  (plugin `@capacitor/browser`).
+
 ## 🔑 Clé API BoardGameGeek (optionnel)
 
 L'API XML2 de BGG exige une clé d'application (gratuite, profil BGG → *Developer*). Lancez avec :
@@ -183,6 +232,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 ```
 Tabletop-Tracker/
 ├── server.py               # serveur local (loopback) : statiques + proxy API BGG
+├── capacitor.config.json   # wrapper APK Android (webDir = static) — app autonome sans serveur
+├── package.json            # dépendances Capacitor (@capacitor/core/android/cli/browser)
 ├── tools/bump_cache.py     # bump de version du cache PWA (?v=N) à chaque déploiement
 ├── static/
 │   ├── *.html              # 9 pages
@@ -190,7 +241,7 @@ Tabletop-Tracker/
 │   ├── manifest.webmanifest / sw.js / icons/
 │   └── js/                 # scoring, store, stats, charts, bgg, share, tournament,
 │                           # seed-games, app + page-*.js (une page par fichier)
-└── tests/                  # 11 suites de tests Node (aucun framework requis)
+└── tests/                  # 12 suites de tests Node (aucun framework requis)
 ```
 
 ## 🧪 Tests
@@ -200,6 +251,7 @@ node tests/app.test.js          # h(), autocomplétion/filtrage
 node tests/scoring.test.js      # rangs, pondération BGG, perf dynamique
 node tests/store.test.js        # CRUD, persistance, recalcul, export/import
 node tests/features.test.js     # mdp hashé, reset, comparaison, podium, face-à-face
+node tests/capacitor.test.js     # wrapper APK : config valide, webDir autonome
 node tests/coop.test.js         # coop/duo, catégories, parties communes
 node tests/share.test.js        # codes TTT1: encode/decode/import, anti-doublon, rectif jeu
 node tests/seed.test.js         # 50 jeux de base

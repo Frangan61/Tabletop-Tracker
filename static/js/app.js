@@ -255,6 +255,17 @@
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
+    // Liens externes (target=_blank, ex. « Voir sur BGG ») : dans l'APK Capacitor,
+    // les ouvrir dans le navigateur système via le plugin @capacitor/browser.
+    if (typeof document.addEventListener === "function") {
+      document.addEventListener("click", (e) => {
+        const a = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+        if (a && root.Capacitor && root.Capacitor.Plugins && root.Capacitor.Plugins.Browser) {
+          e.preventDefault();
+          root.Capacitor.Plugins.Browser.open({ url: a.href });
+        }
+      });
+    }
     render(main);
   }
 
