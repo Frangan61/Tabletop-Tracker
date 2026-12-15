@@ -256,6 +256,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Page perso par joueur** : historique, records, stats 5/10 dernières parties, courbes d'évolution
 - **Nouvelle partie** : autocomplétion du jeu, aperçu des rangs/points en direct, mode coop
   (🏆/💀) pour les jeux coopératifs
+- **🗓️ Historique** : calendrier où les jours « s'allument » selon les filtres choisis (joueurs et/ou jeux,
+  recherchés par préfixe) ; clic sur un jour = parties de ce jour
 - **🏆 Tournoi** : poules aléatoires ou **têtes de série façon FIFA** (les forts séparés jusqu'en finale)
 - **Top 10 des scores par jeu** (ou scores d'équipe en coop)
 - **Partage de parties par code** `TTT1:…` entre appareils

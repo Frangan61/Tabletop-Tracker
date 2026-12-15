@@ -6,3 +6,4 @@ dist/
 *.aab
 *.keystore
 .secrets/   # clé de signature locale (JAMAIS commitée)
+android-plugin/**/build/   # artefacts gradle du plugin local
