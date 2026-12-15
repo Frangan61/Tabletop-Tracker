@@ -1,5 +1,5 @@
 {
-  "version": "0.1.5",
+  "version": "0.1.6",
   "apk": "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk",
-  "notes": "calendrier des parties sur la page joueur (filtre par date) + filtre multi-joueurs sur la page jeu"
+  "notes": "signature stable (mises à jour in-app OK) + calendrier page joueur + filtre joueurs page jeu"
 }
