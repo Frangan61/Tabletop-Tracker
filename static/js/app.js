@@ -1,6 +1,141 @@
 (function (root) {
   "use strict";
 
+  // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
+  const APP_VERSION = "0.1.8";
+  const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
+
+  // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
+  function compareVersions(a, b) {
+    const pa = String(a).split(".").map((x) => parseInt(x, 10) || 0);
+    const pb = String(b).split(".").map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  // Dans l'APK uniquement : si une version plus récente existe, affiche une bannière
+  // « Télécharger l'APK » (ouvert dans le navigateur système via @capacitor/browser).
+  async function checkUpdate(nav) {
+    if (!root.Capacitor || !root.Capacitor.Plugins || !root.Capacitor.Plugins.Browser) return; // PWA/navigateur : rien
+    try {
+      const r = await fetch(UPDATE_JSON_URL, { cache: "no-store" });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (!data || !data.version || !data.apk) return;
+      if (compareVersions(data.version, APP_VERSION) <= 0) return;
+      const bar = h("div", {
+        style: "background:#123a5e;color:#cfe8ff;padding:8px 12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap",
+      },
+        h("span", { text: "⬇️ Mise à jour v" + data.version + " disponible" + (data.notes ? " — " + data.notes : "") + ". L'installation conserve tes données." }),
+        h("button", {
+          class: "secondary", text: "⬇️ Installer la mise à jour",
+          onclick: async function () {
+            this.disabled = true;
+            this.textContent = "Téléchargement…";
+            const plugins = (root.Capacitor && root.Capacitor.Plugins) || {};
+            try {
+              if (plugins.AppUpdate) {
+                // plugin natif : télécharge l'APK dans l'app et ouvre l'installateur système directement
+                await plugins.AppUpdate.downloadAndInstall({ url: data.apk });
+                this.textContent = "Installation lancée ✔";
+              } else if (plugins.Browser) {
+                plugins.Browser.open({ url: data.apk }); // repli : navigateur
+              }
+            } catch (e) {
+              this.disabled = false;
+              this.textContent = "⬇️ Installer la mise à jour";
+              alert("Téléchargement in-app bloqué (" + (e && e.message ? e.message : e) + ").\nAutorise « Installer des applications inconnues » pour TableTop Tracker (Réglages Android → Accès spéciaux), puis réessaie. Sinon, le téléchargement va s'ouvrir dans Chrome.");
+              try { if (plugins.Browser) plugins.Browser.open({ url: data.apk }); } catch (_) {}
+            }
+          }
+        })
+      );
+      nav.parentNode.insertBefore(bar, nav);
+    } catch (_) { /* hors ligne : on ignore silencieusement */ }
+  }
+
+  // Enveloppe chaque <table> dans un <div class="table-wrap"> (overflow-x:auto) :
+  // sur petit écran / APK, les tableaux larges scrollent horizontalement AU LIEU de déborder.
+  // MutationObserver pour attraper aussi les tableaux re-rendus dynamiquement (filtres…).
+  function wrapTables(rootEl) {
+    if (!rootEl || typeof rootEl.querySelectorAll !== "function") return;
+    const wrap = (t) => {
+      if (t.tagName === "TABLE" && t.parentElement && !String(t.parentElement.className || "").split(/\s+/).includes("table-wrap")) {
+        const w = h("div", { class: "table-wrap" });
+        t.parentElement.insertBefore(w, t);
+        w.appendChild(t);
+      }
+    };
+    rootEl.querySelectorAll("table").forEach(wrap);
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver((muts) => {
+        for (const m of muts) {
+          for (const n of m.addedNodes) {
+            if (!n || n.nodeType !== 1) continue;
+            if (n.tagName === "TABLE") wrap(n);
+            else if (typeof n.querySelectorAll === "function") n.querySelectorAll("table").forEach(wrap);
+          }
+        }
+      }).observe(rootEl, { childList: true, subtree: true });
+    }
+  }
+
+  // suggestions de joueurs pour un champ de recherche (insensible casse/accents, via normText)
+  // les prénoms qui COMMENCENT par la requête arrivent d'abord, puis ceux qui la contiennent
+  function playerSuggestions(state, query, opts) {
+    opts = opts || {};
+    const exclude = opts.excludeIds || [];
+    const only = opts.onlyIds || null;
+    const q = normText(query || "");
+    return state.players
+      .filter((p) => !exclude.includes(p.id) && (!only || only.includes(p.id)))
+      .map((p) => {
+        const n = normText(p.name);
+        const rank = !q ? 0 : n.startsWith(q) ? 0 : n.includes(q) ? 1 : -1;
+        return { label: p.name, value: p.id, sub: opts.sub ? opts.sub(p.id) : null, _rank: rank };
+      })
+      .filter((it) => it._rank >= 0)
+      .sort((a, b) => a._rank - b._rank)
+      .map((it) => { const r = { label: it.label, value: it.value, sub: it.sub }; return r; })
+      .slice(0, 12);
+  }
+
+  // Champ de recherche de joueurs + chips des joueurs sélectionnés (✕ pour retirer).
+  // Évite d'afficher une centaine de prénoms : on tape, ça filtre.
+  function playerPicker(state, selected, onChange, placeholder, opts) {
+    opts = opts || {};
+    const wrap = h("div", { class: "picker" });
+    const chips = h("div", { class: "tag-cloud" });
+    const input = h("input", { type: "text", class: "picker-input", placeholder: placeholder || "🔍 Rechercher un joueur…" });
+    function renderChips() {
+      clear(chips);
+      for (const pid of selected) {
+        const p = state.players.find((x) => x.id === pid);
+        chips.appendChild(h("span", {
+          class: "chip on", text: (p ? p.name : "?") + " ✕", title: "Retirer",
+          onclick: () => { selected.delete(pid); renderChips(); onChange(); },
+        }));
+      }
+    }
+    autocomplete(input,
+      () => playerSuggestions(state, input.value, { excludeIds: [...selected], onlyIds: opts.onlyIds, sub: opts.sub }),
+      (it) => {
+        if (!state.players.some((p) => p.id === it.value)) return; // ignore le texte libre
+        selected.add(it.value);
+        input.value = "";
+        renderChips();
+        onChange();
+      }
+    );
+    wrap.appendChild(chips);
+    wrap.appendChild(input);
+    renderChips();
+    return wrap;
+  }
+
   function h(tag, attrs) {
     const el = document.createElement(tag);
     attrs = attrs || {};
@@ -152,6 +287,19 @@
     });
   }
 
+  function deleteMatchButton(state, matchId, after) {
+    return h("button", {
+      class: "danger", text: "🗑️", title: "Supprimer cette partie (ex : scores saisis par erreur)",
+      onclick: function () {
+        if (!confirm("Supprimer définitivement cette partie ?")) return;
+        try {
+          TTT.store.deleteMatch(state, matchId);
+          if (typeof after === "function") after(); else location.reload();
+        } catch (e) { alert(e.message); }
+      }
+    });
+  }
+
   function normText(s) {
     return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   }
@@ -239,13 +387,26 @@
     rootEl.appendChild(flash);
     rootEl.appendChild(main);
     initNav(page);
+    wrapTables(main);
+    checkUpdate(nav);
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    // Liens externes (target=_blank, ex. « Voir sur BGG ») : dans l'APK Capacitor,
+    // les ouvrir dans le navigateur système via le plugin @capacitor/browser.
+    if (typeof document.addEventListener === "function") {
+      document.addEventListener("click", (e) => {
+        const a = e.target && e.target.closest ? e.target.closest('a[target="_blank"]') : null;
+        if (a && root.Capacitor && root.Capacitor.Plugins && root.Capacitor.Plugins.Browser) {
+          e.preventDefault();
+          root.Capacitor.Plugins.Browser.open({ url: a.href });
+        }
+      });
     }
     render(main);
   }
 
   root.TTT = root.TTT || {};
-  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, autocomplete, filterItems, normText };
-  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce };
+  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText, playerPicker };
+  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate, wrapTables, playerSuggestions };
 })(typeof window !== "undefined" ? window : globalThis);
