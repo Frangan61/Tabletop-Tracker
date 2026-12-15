@@ -5,7 +5,7 @@
 
   function defaultState() {
     return {
-      version: 1,
+      version: 3,
       players: [],
       games: [],
       matches: [],
@@ -60,7 +60,7 @@
       }
       const data = JSON.parse(raw);
       const base = defaultState();
-      return {
+      const state = {
         version: data.version || 1,
         players: Array.isArray(data.players) ? data.players : [],
         games: Array.isArray(data.games) ? data.games : [],
@@ -69,6 +69,20 @@
         seeded: !!data.seeded,
         scoring: Object.assign(base.scoring, data.scoring || {}),
       };
+      // Migrations (une seule fois, avec recalcul rétroactif de toutes les parties) :
+      // v1 -> v2 : perf par défaut "match-z" (z-score dans la partie, petit bonus)
+      // v2 -> v3 : option D — points de rang aplatis [10,8,7,6,5,4] (si valeurs par défaut) + poids adouci 1..3
+      if ((state.version || 1) < 3) {
+        const v = state.version || 1;
+        if (v < 2 && (state.scoring.perfMode === "percentile" || state.scoring.perfMode === "zscore")) state.scoring.perfMode = "match-z";
+        if (typeof state.scoring.matchZDiv !== "number" || !(state.scoring.matchZDiv > 0)) state.scoring.matchZDiv = 6;
+        if (Array.isArray(state.scoring.rankPoints) && state.scoring.rankPoints.join(",") === "10,7,5,3,2,1") state.scoring.rankPoints = [10, 8, 7, 6, 5, 4];
+        if (typeof state.scoring.softWeight !== "boolean") state.scoring.softWeight = true;
+        state.version = 3;
+        save(state);
+        return recalculateAll(state);
+      }
+      return state;
     } catch (e) {
       return defaultState();
     }
@@ -131,6 +145,7 @@
       duel: !!data.duel || data.mode === "duel" || data.mode === "duo",
       bestPlayers: typeof data.bestPlayers === "number" && data.bestPlayers >= 1 ? Math.round(data.bestPlayers) : null,
       favorite: !!data.favorite,
+      lowestScoreWins: !!data.lowestScoreWins,
       tags: normalizeTags(data.tags || []),
       image: data.image || null,
       createdAt: new Date().toISOString(),
@@ -231,7 +246,7 @@
     }
     const base = defaultState();
     const state = {
-      version: 1,
+      version: 2,
       players: data.players,
       games: data.games,
       matches: data.matches,
