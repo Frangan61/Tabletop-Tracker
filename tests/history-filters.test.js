@@ -49,4 +49,23 @@ assert.deepStrictEqual(feb26[0].slice(0, 7), [null, null, null, null, null, null
 assert.strictEqual(feb26.flat().filter((d) => d !== null).length, 28);
 assert.strictEqual(feb26.length, 5);
 
-console.log("history-filters.test.js : OK (matchesWithAll, daysWithMatches, filterHistoryByDate, monthGrid)");
+// --- onglet Historique : matchesFiltered / daysMatching (filtres joueurs ET jeux) ---
+const S2 = {
+  players: [{ id: "p1", name: "Paul" }, { id: "p2", name: "Arthur" }],
+  games: [{ id: "g1", name: "Catan" }, { id: "g2", name: "Dixit" }],
+  matches: [
+    { id: "m1", gameId: "g1", date: "2025-01-10", createdAt: "t1", entries: [{ playerId: "p1" }, { playerId: "p2" }] },
+    { id: "m2", gameId: "g2", date: "2025-01-12", createdAt: "t2", entries: [{ playerId: "p1" }] },
+    { id: "m3", gameId: "g1", date: "2025-03-05", createdAt: "t3", entries: [{ playerId: "p1" }] },
+  ],
+};
+const { matchesFiltered, daysMatching } = TTT.stats;
+assert.deepStrictEqual(matchesFiltered(S2, {}).map((m) => m.id), ["m3", "m2", "m1"], "sans filtre = tout");
+assert.deepStrictEqual(matchesFiltered(S2, { playerIds: ["p1", "p2"] }).map((m) => m.id), ["m1"], "Paul+Arthur ensemble");
+assert.deepStrictEqual(matchesFiltered(S2, { gameIds: ["g2"] }).map((m) => m.id), ["m2"], "jeu = Dixit");
+assert.deepStrictEqual(matchesFiltered(S2, { playerIds: ["p1"], gameIds: ["g1"] }).map((m) => m.id), ["m3", "m1"], "Paul + Catan");
+assert.deepStrictEqual([...daysMatching(S2, { playerIds: ["p1", "p2"] })], ["2025-01-10"], "jours allumés : filtres joueurs");
+assert.deepStrictEqual([...daysMatching(S2, { gameIds: ["g1"] })].sort(), ["2025-01-10", "2025-03-05"], "jours allumés : filtre jeu");
+assert.deepStrictEqual([...daysMatching(S2, {})].sort(), ["2025-01-10", "2025-01-12", "2025-03-05"], "jours allumés : sans filtre = tout");
+
+console.log("history-filters.test.js : OK (matchesWithAll, daysWithMatches, filterHistoryByDate, monthGrid, matchesFiltered, daysMatching)");

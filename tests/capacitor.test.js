@@ -14,7 +14,7 @@ assert.strictEqual(cfg.webDir, "static", "webDir = static");
 assert.ok(fs.existsSync(path.join(root, cfg.webDir, "index.html")), "webDir/index.html existe");
 
 // les 9 pages + assets clés existent dans webDir (l'APK embarque tout, hors serveur)
-const pages = ["index.html", "players.html", "player.html", "games.html", "game.html", "finder.html", "new-match.html", "settings.html", "tournament.html"];
+const pages = ["index.html", "players.html", "player.html", "games.html", "game.html", "finder.html", "history.html", "new-match.html", "settings.html", "tournament.html"];
 for (const p of pages) assert.ok(fs.existsSync(path.join(root, "static", p)), "page présente : " + p);
 for (const a of ["manifest.webmanifest", "sw.js", "styles.css", "js/app.js", "js/scoring.js", "js/store.js", "js/share.js", "js/seed-games.js", "icons/icon-192.png"]) {
   assert.ok(fs.existsSync(path.join(root, "static", a)), "asset présent : " + a);

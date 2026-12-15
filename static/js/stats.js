@@ -241,7 +241,25 @@
     return weeks;
   }
 
-  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter, filterHistoryByDate, daysWithMatches, matchesWithAll, monthGrid };
+  // parties correspondant aux critères : tous les joueurs sélectionnés y ont participé
+  // ET le jeu fait partie des jeux sélectionnés (tableau vide = pas de filtre)
+  function matchesFiltered(state, filters) {
+    const f = filters || {};
+    const pids = f.playerIds || [];
+    const gids = f.gameIds || [];
+    return state.matches
+      .filter((m) => (!gids.length || gids.includes(m.gameId)) && pids.every((pid) => m.entries.some((e) => e.playerId === pid)))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+
+  // Set des dates "YYYY-MM-DD" ayant au moins une partie correspondant aux critères (calendrier)
+  function daysMatching(state, filters) {
+    const set = new Set();
+    for (const m of matchesFiltered(state, filters)) set.add(m.date);
+    return set;
+  }
+
+  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter, filterHistoryByDate, daysWithMatches, matchesWithAll, monthGrid, matchesFiltered, daysMatching };
   root.TTT = root.TTT || {};
   root.TTT.stats = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
