@@ -43,4 +43,36 @@ public class MainActivity extends BridgeActivity {
 }
 EOF
 
-echo "✅ patch app-update appliqué (settings.gradle + app/build.gradle + MainActivity)"
+# 4) signature STABLE : toutes les APK signées avec la même clé, sinon Android refuse
+#    les mises à jour in-app (« package conflicts with an existing package »).
+#    Clé : $TTT_KEYSTORE si défini, sinon .secrets/ttt-signing.keystore (hors git) si présent,
+#    sinon la debug keystore classique ~/.android/debug.keystore (stable par machine).
+#    Mots de passe via $TTT_STORE_PWD / $TTT_KEY_PWD / $TTT_KEY_ALIAS (défaut debug).
+KS="${TTT_KEYSTORE:-}"
+if [ -z "$KS" ] && [ -f "$ROOT/.secrets/ttt-signing.keystore" ]; then KS="$ROOT/.secrets/ttt-signing.keystore"; fi
+if [ -z "$KS" ]; then KS="${HOME:-/home/appuser}/.android/debug.keystore"; fi
+if [ -n "${TTT_KEYSTORE:-}" ] || [ -f "$KS" ]; then
+  if ! grep -q "tttStable" "$ANDROID/app/build.gradle"; then
+    cat >> "$ANDROID/app/build.gradle" <<'EOF'
+
+// --- signature stable (mises à jour in-app) : clé fixe hors dépôt, sinon debug keystore ---
+def tttKs = System.getenv("TTT_KEYSTORE") ?: (new File(projectDir, "../.secrets/ttt-signing.keystore").exists() ? new File(projectDir, "../.secrets/ttt-signing.keystore") : new File(System.getenv("HOME") ?: "/home/appuser", ".android/debug.keystore"))
+android {
+    signingConfigs {
+        tttStable {
+            storeFile file(tttKs)
+            storePassword System.getenv("TTT_STORE_PWD") ?: "android"
+            keyAlias System.getenv("TTT_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword System.getenv("TTT_KEY_PWD") ?: "android"
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.tttStable }
+    }
+}
+EOF
+  fi
+  echo "✅ signature stable: $KS"
+fi
+
+echo "✅ patch app-update appliqué (settings.gradle + app/build.gradle + MainActivity + signature)"

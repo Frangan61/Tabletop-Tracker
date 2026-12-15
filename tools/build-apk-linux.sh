@@ -53,8 +53,10 @@ yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || t
 # --- 3) projet Capacitor + build ---
 cd "$ROOT"
 npm install --no-fund --no-audit
+# clé de signature stable (hors git) : .secrets/signing.env si présent
+[ -f "$ROOT/.secrets/signing.env" ] && set -a && . "$ROOT/.secrets/signing.env" && set +a
 [ -d android ] || npx cap add android
-./tools/patch-android-appupdate.sh   # plugin natif d'auto-mise-à-jour (in-app)
+./tools/patch-android-appupdate.sh   # plugin natif d'auto-mise-à-jour (in-app) + signature stable
 npx cap sync
 echo "sdk.dir=$SDK" > android/local.properties
 cd android

@@ -175,6 +175,18 @@ récente existe, une bannière « ⬇️ Mise à jour vX disponible » s'affiche
 > Build PC : après `npx cap add android`, lance `./tools/patch-android-appupdate.sh` (une fois) pour
 > enregistrer le plugin, puis `npx cap sync` et build comme d'habitude.
 
+### 🔏 Signature stable — pour que les mises à jour in-app s'installent par-dessus
+Android n'autorise une mise à jour d'APK que si **la signature est identique** à celle de l'app installée
+(sinon : « App not installed as package conflicts with an existing package »).
+- `tools/patch-android-appupdate.sh` injecte un `signingConfig` « stable » : clé lue dans `$TTT_KEYSTORE`
+  (et `$TTT_STORE_PWD`/`$TTT_KEY_PWD`/`$TTT_KEY_ALIAS`), sinon `.secrets/ttt-signing.keystore` (dans le repo
+  mais **ignoré par git** — ne jamais commiter), sinon la debug keystore `~/.android/debug.keystore`.
+- Créer sa propre clé une fois : `keytool -genkeypair -keystore .secrets/ttt-signing.keystore -storetype PKCS12
+  -alias ttt -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=TableTop Tracker"` puis `chmod 600 .secrets/*`.
+- **Migration unique** (si une ancienne APK signée autrement est installée) : ⚙ Paramètres → **Exporter en JSON**
+  → désinstaller l'ancienne app → installer la nouvelle → ⚙ → **Importer le JSON**. Ensuite, plus besoin
+  de réinstaller : la bannière ⬇️ met à jour directement.
+
 ### Installer l'APK sur un téléphone
 - Copier `app-debug.apk` sur le téléphone (message, Drive, câble USB…), puis ouvrir le fichier
   → autoriser « Installer depuis cette source » (sources inconnues) → Installer.

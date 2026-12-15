@@ -2,7 +2,7 @@
   "use strict";
 
   // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
-  const APP_VERSION = "0.1.5";
+  const APP_VERSION = "0.1.6";
   const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
 
   // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal

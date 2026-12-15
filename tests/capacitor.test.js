@@ -64,4 +64,11 @@ assert.ok(pluginJava.includes("REQUEST_INSTALL_PACKAGES") || fs.readFileSync(pat
 assert.ok(pluginJava.includes("FileProvider") && pluginJava.includes("ACTION_VIEW"), "FileProvider + ACTION_VIEW (installateur système)");
 assert.ok(appjs.includes("AppUpdate") && appjs.includes("downloadAndInstall"), "app.js : bouton qui tente l'install in-app (repli navigateur)");
 
+// signature stable (mises à jour in-app sans « package conflicts ») : clé hors git, .gitignore couvre .secrets/
+const patch = fs.readFileSync(path.join(root, "tools", "patch-android-appupdate.sh"), "utf8");
+assert.ok(patch.includes("tttStable") && patch.includes("TTT_KEYSTORE"), "patch script : signingConfig stable (clé fixe)");
+assert.ok(patch.includes(".secrets/ttt-signing.keystore"), "clé par défaut hors dépôt (.secrets/)");
+const gi = fs.readFileSync(path.join(root, ".gitignore"), "utf8");
+assert.ok(gi.includes(".secrets/") && gi.includes("*.keystore"), ".gitignore : .secrets/ et *.keystore exclus");
+
 console.log("capacitor.test.js : OK (config valide, webDir=static autonome, 9 pages, package.json, .gitignore)");
