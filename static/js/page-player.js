@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const { h, clear, fmtDate, fmt1, fmtPct, rankBadge, gameLink, playerDot, fmtEntryResult, shareButton } = TTT.dom;
+  const { h, clear, fmtDate, fmt1, fmtPct, rankBadge, gameLink, playerDot, fmtEntryResult, shareButton, deleteMatchButton } = TTT.dom;
   const { state, boot } = TTT.util;
 
   boot("players", function (main) {
@@ -91,23 +91,75 @@
       main.appendChild(gp);
     }
 
-    main.appendChild(h("h2", { text: "Historique complet (" + stats.matches + ")" }));
-    if (!stats.history.length) {
-      main.appendChild(h("p", { class: "muted", text: "Aucune partie pour l'instant." }));
-    } else {
+    // --- Calendrier des parties : jours marqués = jour avec au moins une partie ; clic = filtre par date ---
+    const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+    const now = new Date();
+    const todayStr = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    let calY = now.getFullYear();
+    let calM = now.getMonth();
+    let selectedDate = null;
+    const daysSet = TTT.stats.daysWithMatches(s, p.id);
+
+    main.appendChild(h("h2", { text: "📅 Calendrier des parties" }));
+    const calPanel = h("div", { class: "panel cal-panel" });
+    main.appendChild(calPanel);
+    const histWrap = h("div");
+    main.appendChild(histWrap);
+
+    function renderCalendar() {
+      clear(calPanel);
+      calPanel.appendChild(h("div", { class: "cal-head" },
+        h("button", { class: "secondary", text: "◀", title: "Mois précédent", onclick: () => { calM--; if (calM < 0) { calM = 11; calY--; } renderCalendar(); } }),
+        h("span", { class: "cal-title", text: MONTHS[calM] + " " + calY }),
+        h("button", { class: "secondary", text: "▶", title: "Mois suivant", onclick: () => { calM++; if (calM > 11) { calM = 0; calY++; } renderCalendar(); } })
+      ));
+      const grid = h("div", { class: "cal-grid" });
+      ["L", "M", "M", "J", "V", "S", "D"].forEach((d) => grid.appendChild(h("div", { class: "cal-dow", text: d })));
+      for (const week of TTT.stats.monthGrid(calY, calM)) {
+        for (const d of week) {
+          if (d === null) { grid.appendChild(h("div", { class: "cal-cell empty" })); continue; }
+          const ds = calY + "-" + String(calM + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+          const has = daysSet.has(ds);
+          const attrs = {
+            class: "cal-cell" + (has ? " has" : "") + (ds === todayStr ? " today" : "") + (selectedDate === ds ? " sel" : ""),
+            text: String(d),
+            title: has ? "Partie(s) le " + fmtDate(ds) + " — cliquer pour filtrer" : fmtDate(ds),
+          };
+          if (has) attrs.onclick = () => { selectedDate = selectedDate === ds ? null : ds; renderCalendar(); renderHistory(); };
+          grid.appendChild(h("div", attrs));
+        }
+      }
+      calPanel.appendChild(grid);
+      calPanel.appendChild(h("p", { class: "muted small", text: "Les jours marqués ont au moins une partie. Clique sur un jour pour filtrer l'historique ci-dessous." }));
+    }
+
+    function renderHistory() {
+      clear(histWrap);
+      const rows = TTT.stats.filterHistoryByDate(stats.history, selectedDate);
+      histWrap.appendChild(h("h2", null,
+        selectedDate ? "Historique du " + fmtDate(selectedDate) + " (" + rows.length + ") " : "Historique complet (" + stats.matches + ")",
+        selectedDate ? h("button", { class: "secondary", text: "✕ tout afficher", onclick: () => { selectedDate = null; renderCalendar(); renderHistory(); } }) : null
+      ));
+      if (!rows.length) {
+        histWrap.appendChild(h("p", { class: "muted", text: selectedDate ? "Aucune partie ce jour-là." : "Aucune partie pour l'instant." }));
+        return;
+      }
       const t = h("table", null,
         h("tr", null, h("th", { text: "Date" }), h("th", { text: "Jeu" }), h("th", { class: "num", text: "Score" }), h("th", { text: "Rang" }), h("th", { class: "num", text: "Points" }))
       );
-      stats.history.forEach((hrow) => {
+      rows.forEach((hrow) => {
         t.appendChild(h("tr", null,
-          h("td", { text: fmtDate(hrow.match.date) }, " ", shareButton(s, hrow.match.id)),
+          h("td", { text: fmtDate(hrow.match.date) }, " ", shareButton(s, hrow.match.id), " ", deleteMatchButton(s, hrow.match.id)),
           h("td", null, gameLink(s, hrow.match.gameId)),
           h("td", { class: "num", text: hrow.match.coopResult ? (hrow.match.coopResult === "win" ? "🏆" : "💀") + (hrow.match.teamScore != null ? " " + hrow.match.teamScore : "") : String(hrow.entry.score) }),
           h("td", null, rankBadge(hrow.entry.rank)),
           h("td", { class: "num", text: fmt1(hrow.entry.points) + (hrow.entry.isRecord ? " ★" : "") })
         ));
       });
-      main.appendChild(h("div", { class: "panel" }, t));
+      histWrap.appendChild(h("div", { class: "panel" }, t));
     }
+
+    renderCalendar();
+    renderHistory();
   });
 })();
