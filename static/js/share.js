@@ -2,6 +2,7 @@
   "use strict";
 
   const PREFIX = "TTT1:";
+  const PREFIX_MULTI = "TTT2:"; // plusieurs parties en un seul code (ex. une journée)
 
   function b64urlEncode(str) {
     let b64;
@@ -16,10 +17,8 @@
     return decodeURIComponent(escape(atob(s)));
   }
 
-  // Encode une partie en code partageable (résolution par noms, pas par id interne)
-  function encodeMatch(state, matchId) {
-    const m = state.matches.find((x) => x.id === matchId);
-    if (!m) throw new Error("Partie introuvable.");
+  // Payload partageable d'une partie (résolution par noms, pas par id interne)
+  function matchPayload(state, m) {
     const game = state.games.find((g) => g.id === m.gameId);
     const payload = {
       v: 1,
@@ -36,6 +35,7 @@
             duel: !!game.duel,
             bestPlayers: game.bestPlayers || null,
             favorite: !!game.favorite,
+            lowestScoreWins: !!game.lowestScoreWins,
             tags: game.tags || [],
             image: game.image || null,
           }
@@ -50,19 +50,26 @@
       })),
     };
     if (!payload.game) throw new Error("Jeu associé introuvable.");
-    return PREFIX + b64urlEncode(JSON.stringify(payload));
+    return payload;
   }
 
-  function decodeMatch(code) {
-    if (typeof code !== "string" || !code.trim().startsWith(PREFIX)) {
-      throw new Error("Code invalide : il doit commencer par « " + PREFIX + " ».");
-    }
-    let data;
-    try {
-      data = JSON.parse(b64urlDecode(code.trim().slice(PREFIX.length)));
-    } catch (e) {
-      throw new Error("Code illisible (JSON invalide).");
-    }
+  // Encode UNE partie en code partageable TTT1:…
+  function encodeMatch(state, matchId) {
+    const m = state.matches.find((x) => x.id === matchId);
+    if (!m) throw new Error("Partie introuvable.");
+    return PREFIX + b64urlEncode(JSON.stringify(matchPayload(state, m)));
+  }
+
+  // Encode PLUSIEURS parties en un seul code TTT2:… (ex. toute une journée)
+  function encodeMatches(state, matchIds) {
+    const list = (matchIds || []).map((id) => state.matches.find((x) => x.id === id)).filter(Boolean);
+    if (!list.length) throw new Error("Aucune partie à partager.");
+    if (list.length > 200) throw new Error("Trop de parties dans un seul code (max 200).");
+    return PREFIX_MULTI + b64urlEncode(JSON.stringify({ v: 2, matches: list.map((m) => matchPayload(state, m)) }));
+  }
+
+  // Valide/normalise le payload v1 d'une partie (commun aux codes TTT1: et TTT2:)
+  function decodePayload(data) {
     if (!data || data.v !== 1 || !data.game || !data.game.name || !Array.isArray(data.entries) || data.entries.length < 2) {
       throw new Error("Code invalide : structure de partie non reconnue.");
     }
@@ -85,6 +92,7 @@
         duel: !!data.game.duel,
         bestPlayers: typeof data.game.bestPlayers === "number" && data.game.bestPlayers >= 1 ? Math.round(data.game.bestPlayers) : null,
         favorite: !!data.game.favorite,
+        lowestScoreWins: !!data.game.lowestScoreWins,
         tags: Array.isArray(data.game.tags) ? data.game.tags : [],
         image: typeof data.game.image === "string" && data.game.image ? data.game.image : null,
       },
@@ -94,6 +102,36 @@
       teamScore: typeof data.teamScore === "number" ? data.teamScore : null,
       entries,
     };
+  }
+
+  function decodeMatch(code) {
+    if (typeof code !== "string" || !code.trim().startsWith(PREFIX)) {
+      throw new Error("Code invalide : il doit commencer par « " + PREFIX + " ».");
+    }
+    let data;
+    try {
+      data = JSON.parse(b64urlDecode(code.trim().slice(PREFIX.length)));
+    } catch (e) {
+      throw new Error("Code illisible (JSON invalide).");
+    }
+    return decodePayload(data);
+  }
+
+  // Décode un code multi-parties TTT2:… -> liste de payloads v1
+  function decodeMatches(code) {
+    if (typeof code !== "string" || !code.trim().startsWith(PREFIX_MULTI)) {
+      throw new Error("Code invalide : il doit commencer par « " + PREFIX_MULTI + " ».");
+    }
+    let data;
+    try {
+      data = JSON.parse(b64urlDecode(code.trim().slice(PREFIX_MULTI.length)));
+    } catch (e) {
+      throw new Error("Code illisible (JSON invalide).");
+    }
+    if (!data || data.v !== 2 || !Array.isArray(data.matches) || !data.matches.length) {
+      throw new Error("Code invalide : liste de parties non reconnue.");
+    }
+    return data.matches.map(decodePayload);
   }
 
   function normalizeName(s) {
@@ -129,9 +167,8 @@
   // Importe un code dans le state courant : crée le jeu/les joueurs manquants,
   // RECTIFIE les infos du jeu existant si elles sont erronées/incomplètes,
   // détecte les doublons, recalcule rangs et points avec l'historique local.
-  function importMatchCode(state, code, store) {
-    const data = decodeMatch(code);
-
+  // Importe UN payload de partie (logique commune TTT1/TTT2)
+  function importOne(state, data, store) {
     let game = null;
     if (data.game.bggId) game = state.games.find((g) => g.bggId === data.game.bggId);
     if (!game) game = state.games.find((g) => g.name.toLowerCase() === data.game.name.toLowerCase());
@@ -154,6 +191,7 @@
       if (data.game.tags && data.game.tags.length) fields.tags = [...(game.tags || []), ...data.game.tags];
       if (data.game.coop) fields.coop = true;
       if (data.game.duel) fields.duel = true;
+      if (data.game.lowestScoreWins) fields.lowestScoreWins = true;
       if (data.game.bestPlayers && data.game.bestPlayers !== game.bestPlayers) fields.bestPlayers = data.game.bestPlayers;
       if (data.game.favorite) fields.favorite = true;
       if (Object.keys(fields).length) {
@@ -192,7 +230,29 @@
     return { duplicate: false, match, createdGame, updatedGame, createdPlayers, game };
   }
 
-  const api = { PREFIX, encodeMatch, decodeMatch, importMatchCode, namesSimilar, b64urlEncode, b64urlDecode };
+  // Point d'entrée unique : TTT1:… (une partie) ou TTT2:… (plusieurs, ex. une journée)
+  function importMatchCode(state, code, store) {
+    const c = String(code || "").trim();
+    if (c.startsWith(PREFIX_MULTI)) {
+      const list = decodeMatches(c);
+      let imported = 0, duplicates = 0, createdGames = 0, updatedGames = 0;
+      const createdPlayers = new Set();
+      let lastGame = null;
+      for (const data of list) {
+        const r = importOne(state, data, store);
+        if (r.duplicate) { duplicates++; continue; }
+        imported++;
+        if (r.createdGame) createdGames++;
+        if (r.updatedGame) updatedGames++;
+        (r.createdPlayers || []).forEach((n) => createdPlayers.add(n));
+        if (r.game) lastGame = r.game;
+      }
+      return { duplicate: imported === 0 && duplicates > 0, match: null, game: lastGame, imported, duplicates, createdGames, updatedGames, createdPlayers: [...createdPlayers], multi: true };
+    }
+    return importOne(state, decodeMatch(c), store);
+  }
+
+  const api = { PREFIX, PREFIX_MULTI, encodeMatch, encodeMatches, decodeMatch, decodeMatches, importMatchCode, namesSimilar, b64urlEncode, b64urlDecode };
   root.TTT = root.TTT || {};
   root.TTT.share = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

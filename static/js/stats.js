@@ -202,7 +202,69 @@
     };
   }
 
-  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter };
+  // --- filtres d'historique (page joueur : par date ; page jeu : par joueurs) ---
+
+  // historique (rows {match, entry, game}) filtré sur une date "YYYY-MM-DD" (null = tout)
+  function filterHistoryByDate(history, dateStr) {
+    if (!dateStr) return history;
+    return history.filter((hrow) => hrow.match.date === dateStr);
+  }
+
+  // Set des dates "YYYY-MM-DD" où le joueur a une partie (pour le marquage du calendrier)
+  function daysWithMatches(state, playerId) {
+    const set = new Set();
+    for (const m of state.matches) {
+      if (m.entries.some((e) => e.playerId === playerId)) set.add(m.date);
+    }
+    return set;
+  }
+
+  // parties d'un jeu où TOUS les joueurs sélectionnés ont participé (les autres présents sont OK)
+  function matchesWithAll(state, gameId, playerIds) {
+    const ids = (playerIds || []).filter(Boolean);
+    return state.matches
+      .filter((m) => m.gameId === gameId && ids.every((pid) => m.entries.some((e) => e.playerId === pid)))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+
+  // grille d'un mois pour le calendrier : semaines (lundi→dimanche), cases = jour du mois ou null
+  function monthGrid(year, month) { // month : 0-11
+    const lead = (new Date(year, month, 1).getDay() + 6) % 7; // lundi = 0
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const weeks = [];
+    let week = new Array(lead).fill(null);
+    for (let d = 1; d <= daysInMonth; d++) {
+      week.push(d);
+      if (week.length === 7) { weeks.push(week); week = []; }
+    }
+    if (week.length) { while (week.length < 7) week.push(null); weeks.push(week); }
+    return weeks;
+  }
+
+  // parties correspondant aux critères : tous les joueurs sélectionnés y ont participé
+  // ET le jeu fait partie des jeux sélectionnés (tableau vide = pas de filtre)
+  function matchesFiltered(state, filters) {
+    const f = filters || {};
+    const pids = f.playerIds || [];
+    const gids = f.gameIds || [];
+    return state.matches
+      .filter((m) => (!gids.length || gids.includes(m.gameId)) && pids.every((pid) => m.entries.some((e) => e.playerId === pid)))
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  }
+
+  // Set des dates "YYYY-MM-DD" ayant au moins une partie correspondant aux critères (calendrier)
+  function daysMatching(state, filters) {
+    const set = new Set();
+    for (const m of matchesFiltered(state, filters)) set.add(m.date);
+    return set;
+  }
+
+  // tri : favoris d'abord, puis alphabétique (copie, ne mute pas l'entrée)
+  function sortFavoritesFirst(games) {
+    return games.slice().sort((a, b) => ((b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)) || String(a.name).localeCompare(String(b.name)));
+  }
+
+  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter, filterHistoryByDate, daysWithMatches, matchesWithAll, monthGrid, matchesFiltered, daysMatching, sortFavoritesFirst };
   root.TTT = root.TTT || {};
   root.TTT.stats = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
