@@ -2,7 +2,7 @@
   "use strict";
 
   // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
-  const APP_VERSION = "0.1.7";
+  const APP_VERSION = "0.1.8";
   const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
 
   // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
@@ -84,6 +84,7 @@
   }
 
   // suggestions de joueurs pour un champ de recherche (insensible casse/accents, via normText)
+  // les prénoms qui COMMENCENT par la requête arrivent d'abord, puis ceux qui la contiennent
   function playerSuggestions(state, query, opts) {
     opts = opts || {};
     const exclude = opts.excludeIds || [];
@@ -91,8 +92,14 @@
     const q = normText(query || "");
     return state.players
       .filter((p) => !exclude.includes(p.id) && (!only || only.includes(p.id)))
-      .map((p) => ({ label: p.name, value: p.id, sub: opts.sub ? opts.sub(p.id) : null }))
-      .filter((it) => !q || normText(it.label).includes(q))
+      .map((p) => {
+        const n = normText(p.name);
+        const rank = !q ? 0 : n.startsWith(q) ? 0 : n.includes(q) ? 1 : -1;
+        return { label: p.name, value: p.id, sub: opts.sub ? opts.sub(p.id) : null, _rank: rank };
+      })
+      .filter((it) => it._rank >= 0)
+      .sort((a, b) => a._rank - b._rank)
+      .map((it) => { const r = { label: it.label, value: it.value, sub: it.sub }; return r; })
       .slice(0, 12);
   }
 

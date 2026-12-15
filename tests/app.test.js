@@ -119,10 +119,13 @@ TTT.util.wrapTables(rootEl); // idempotent : pas de double wrap
 assert.strictEqual(host.children.filter((c) => c.attrs && c.attrs.class === "table-wrap").length, 1, "pas de double enveloppement");
 
 // --- playerSuggestions : recherche de prénoms insensible casse/accents, exclusions, onlyIds ---
-const pstate = { players: [{ id: "p1", name: "Paul" }, { id: "p2", name: "Arthur" }, { id: "p3", name: "Léa" }, { id: "p4", name: "Paula" }] };
+const pstate = { players: [{ id: "p1", name: "Paul" }, { id: "p2", name: "Arthur" }, { id: "p3", name: "Léa" }, { id: "p4", name: "Paula" }, { id: "p5", name: "Victor" }, { id: "p6", name: "Barnabé" }, { id: "p7", name: "Anna" }] };
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "v").map((x) => x.value), ["p5"], "v -> Victor (préfixe)");
 assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "pa").map((x) => x.value), ["p1", "p4"], "pa -> Paul, Paula");
 assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "lea").map((x) => x.value), ["p3"], "accents ignorés");
-assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { excludeIds: ["p1", "p2"] }).map((x) => x.value), ["p3", "p4"], "exclusions (déjà sélectionnés)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "ar").map((x) => x.value), ["p2", "p6"], "préfixe d'abord : Arthur (commence par ar) avant Barnabé (contient ar)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "an").map((x) => x.value), ["p7"], "an -> Anna seule (préfixe)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { excludeIds: ["p1", "p2"] }).map((x) => x.value), ["p3", "p4", "p5", "p6", "p7"], "exclusions (déjà sélectionnés)");
 assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { onlyIds: ["p2", "p3"] }).map((x) => x.value), ["p2", "p3"], "onlyIds (joueurs du jeu)");
 assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "xyz"), [], "aucun match");
 assert.ok(TTT.util.playerSuggestions(pstate, "").length <= 12, "limité à 12 suggestions");

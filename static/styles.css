@@ -212,7 +212,8 @@ canvas.chart { width: 100%; height: 240px; background: var(--panel2); border: 1p
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
 
 /* player picker : champ de recherche + chips des sélectionnés */
-.picker { display: inline-flex; flex-direction: column; gap: 4px; max-width: 340px; width: 100%; }
+/* position:relative indispensable : la liste .ac-list (absolute) s'ancre sous le champ */
+.picker { display: inline-flex; flex-direction: column; gap: 4px; max-width: 340px; width: 100%; position: relative; }
 .picker .tag-cloud { margin-top: 0; }
 .picker-input { width: 100%; }
 
@@ -225,10 +226,11 @@ canvas.chart { width: 100%; height: 240px; background: var(--panel2); border: 1p
 .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .cal-head .cal-title { font-weight: 700; text-transform: capitalize; }
 .cal-panel { max-width: 480px; }
-/* minmax(0,1fr) + min-width:0 : la grille ne déborde jamais du cadre, même sur écran étroit */
-.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+/* minmax(0,1fr) + min-width:0 : la grille ne déborde jamais du cadre, même sur écran étroit.
+   Lignes de hauteur fixe (grid-auto-rows) : aucun espace irrégulier entre les semaines. */
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 44px; gap: 4px; }
 .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 2px 0; text-transform: uppercase; }
-.cal-cell { aspect-ratio: 1; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; background: var(--panel2); border: 1px solid transparent; color: var(--text); }
+.cal-cell { min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; background: var(--panel2); border: 1px solid transparent; color: var(--text); }
 .cal-cell.empty { background: transparent; }
 .cal-cell.has { background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
 .cal-cell.has:hover { filter: brightness(1.15); }
