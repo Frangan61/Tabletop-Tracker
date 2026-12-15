@@ -211,6 +211,23 @@ canvas.chart { width: 100%; height: 240px; background: var(--panel2); border: 1p
 
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
 
+/* chips cliquables (filtre multi-joueurs page jeu) */
+.chip.clickable { cursor: pointer; user-select: none; }
+.chip.clickable:hover { border-color: var(--accent); color: var(--text); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+/* calendrier (page joueur) : les jours avec des parties sont marqués */
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.cal-head .cal-title { font-weight: 700; text-transform: capitalize; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 2px 0; text-transform: uppercase; }
+.cal-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; background: var(--panel2); border: 1px solid transparent; color: var(--text); }
+.cal-cell.empty { background: transparent; }
+.cal-cell.has { background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+.cal-cell.has:hover { filter: brightness(1.15); }
+.cal-cell.sel { outline: 2px solid var(--good); outline-offset: 1px; }
+.cal-cell.today { border-color: var(--muted); }
+
 .tag-toggle {
   display: inline-flex;
   align-items: center;

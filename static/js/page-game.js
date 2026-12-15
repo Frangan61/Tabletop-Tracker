@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const { h, fmtDate, fmt1, rankBadge, playerLink, fmtEntryResult, shareButton, deleteMatchButton, autocomplete, filterItems } = TTT.dom;
+  const { h, clear, fmtDate, fmt1, rankBadge, playerLink, fmtEntryResult, shareButton, deleteMatchButton, autocomplete, filterItems } = TTT.dom;
   const { state, boot } = TTT.util;
 
   boot("games", function (main) {
@@ -209,24 +209,54 @@
       }
     }
 
-    main.appendChild(h("h2", { text: "Historique des parties (" + gameMatches.length + ")" }));
-    if (!gameMatches.length) {
-      main.appendChild(h("p", { class: "muted", text: "—" }));
-    } else {
+    // --- Filtre par joueur(s) : on garde les parties où TOUS les joueurs sélectionnés ont joué (les autres présents sont OK) ---
+    const counts = new Map();
+    for (const m of gameMatches) for (const e of m.entries) counts.set(e.playerId, (counts.get(e.playerId) || 0) + 1);
+    const filterPlayers = [...counts.entries()].sort((a, b) => b[1] - a[1] || ((s.players.find((x) => x.id === a[0]) || {}).name || "").localeCompare((s.players.find((x) => x.id === b[0]) || {}).name || "")).map(([pid]) => pid);
+    const selected = new Set();
+    if (filterPlayers.length) {
+      main.appendChild(h("div", { class: "toolbar" },
+        h("span", { class: "muted", text: "🔍 Filtrer par joueur(s) (parties communes, même avec d'autres) :" }),
+        filterPlayers.map((pid) => {
+          const p = s.players.find((x) => x.id === pid);
+          const name = p ? p.name : "?";
+          return h("span", {
+            class: "chip clickable" + (selected.has(pid) ? " on" : ""),
+            text: name + " (" + counts.get(pid) + ")",
+            title: "Ne garder que les parties où " + name + " a joué" + (selected.size ? " ET les autres sélectionnés" : ""),
+            onclick: () => { if (selected.has(pid)) selected.delete(pid); else selected.add(pid); renderHist(); },
+          });
+        }),
+        h("button", { class: "secondary", text: "✕ tout afficher", onclick: () => { selected.clear(); renderHist(); } })
+      ));
+    }
+    const histWrap = h("div");
+    main.appendChild(histWrap);
+
+    function renderHist() {
+      clear(histWrap);
+      const rows = TTT.stats.matchesWithAll(s, g.id, [...selected]);
+      histWrap.appendChild(h("h2", { text: "Historique des parties (" + rows.length + (selected.size ? " — " + selected.size + " joueur(s) sélectionné(s)" : "") + ")" }));
+      if (!rows.length) {
+        histWrap.appendChild(h("p", { class: "muted", text: selected.size ? "Aucune partie où tous ces joueurs ont joué ensemble." : "—" }));
+        return;
+      }
       const t = h("table", null,
         h("tr", null, h("th", { text: "Date" }), h("th", { text: "Résultats (rang · joueur · score · points)" }))
       );
-      gameMatches.forEach((m) => {
+      rows.forEach((m) => {
         const entries = m.entries.slice().sort((a, b) => a.rank - b.rank);
         t.appendChild(h("tr", null,
           h("td", { text: fmtDate(m.date), style: "white-space:nowrap" }, " ", shareButton(s, m.id), " ", deleteMatchButton(s, m.id)),
           h("td", null, entries.map((e) => {
             const p = s.players.find((x) => x.id === e.playerId);
-            return h("div", { class: "small" }, rankBadge(e.rank), " ", h("b", { text: p ? p.name : "?" }), h("span", { class: "muted", text: " — " + fmtEntryResult(m, e) + " · " + fmt1(e.points) + " pts" + (e.isRecord ? " ★" : "") }));
+            const sel = selected.has(e.playerId);
+            return h("div", { class: "small" }, rankBadge(e.rank), " ", h("b", { style: sel ? "color:var(--good)" : "", text: (p ? p.name : "?") + (sel ? " ✓" : "") }), h("span", { class: "muted", text: " — " + fmtEntryResult(m, e) + " · " + fmt1(e.points) + " pts" + (e.isRecord ? " ★" : "") }));
           }))
         ));
       });
-      main.appendChild(h("div", { class: "panel" }, t));
+      histWrap.appendChild(h("div", { class: "panel" }, t));
     }
+    renderHist();
   });
 })();
