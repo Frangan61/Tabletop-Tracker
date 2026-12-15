@@ -130,4 +130,14 @@ assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { onlyIds: ["p2", 
 assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "xyz"), [], "aucun match");
 assert.ok(TTT.util.playerSuggestions(pstate, "").length <= 12, "limité à 12 suggestions");
 
-console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions, wrapTables, playerSuggestions)");
+// --- changelogEntriesSince (pop-up nouveautés après MAJ) ---
+require("../static/js/changelog.js");
+const CL = TTT.CHANGELOG;
+assert.ok(Array.isArray(CL) && CL.length >= 5, "changelog chargé");
+assert.deepStrictEqual(TTT.util.changelogEntriesSince(CL, CL[0].version).map((e) => e.version), [], "rien à montrer si version déjà vue");
+const since = TTT.util.changelogEntriesSince(CL, "0.1.8").map((e) => e.version);
+assert.deepStrictEqual(since, CL.filter((e) => TTT.util.compareVersions(e.version, "0.1.8") > 0).map((e) => e.version), "entrées plus récentes que 0.1.8, dans l'ordre");
+assert.strictEqual(since.length, 3, "0.2.1, 0.2.0, 0.1.9");
+assert.strictEqual(TTT.util.changelogEntriesSince(CL, null).length, 1, "1ʳᵉ ouverture : version courante seule");
+
+console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions, wrapTables, playerSuggestions, changelogEntriesSince)");

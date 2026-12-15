@@ -2,7 +2,53 @@
   "use strict";
 
   // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
-  const APP_VERSION = "0.2.0";
+  const APP_VERSION = "0.2.1";
+  const CHANGELOG_SEEN_KEY = "ttt:changelogSeen";
+
+  // entrées de patch notes à montrer : celles dont la version > seen (1ʳᵉ ouverture : la version courante)
+  function changelogEntriesSince(entries, seen) {
+    if (!seen) return (entries || []).slice(0, 1);
+    return (entries || []).filter((e) => compareVersions(e.version, seen) > 0);
+  }
+
+  // dialog listant des entrées de patch notes (onClose optionnel, ex. marquer "vu")
+  function changelogDialog(title, entries, onClose) {
+    const overlay = h("div", { class: "overlay" },
+      h("div", { class: "dialog panel", style: "max-width:520px;max-height:80vh;overflow-y:auto" },
+        h("h2", { style: "margin-top:0", text: title }),
+        (entries || []).map((e) => h("div", null,
+          h("div", { class: "label", text: "v" + e.version + (e.date ? " — " + e.date : "") }),
+          h("ul", { style: "margin:4px 0 12px;padding-left:18px" }, (e.items || []).map((it) => h("li", { text: it })))
+        )),
+        h("div", { class: "btn-row" },
+          h("button", {
+            text: "Fermer",
+            onclick: () => {
+              if (overlay.remove) overlay.remove(); else if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+              if (onClose) onClose();
+            },
+          })
+        )
+      )
+    );
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  // Après une mise à jour de l'app : pop-up des nouveautés (une seule fois par version)
+  function showChangelogIfUpdated() {
+    let seen = null;
+    try { seen = localStorage.getItem(CHANGELOG_SEEN_KEY); } catch (_) {}
+    if (seen === APP_VERSION) return;
+    const entries = root.TTT && root.TTT.CHANGELOG ? changelogEntriesSince(root.TTT.CHANGELOG, seen) : [];
+    if (!entries.length) {
+      try { localStorage.setItem(CHANGELOG_SEEN_KEY, APP_VERSION); } catch (_) {}
+      return;
+    }
+    changelogDialog("🎉 Nouveaut" + (entries.length > 1 ? "és" : "é") + " — v" + APP_VERSION, entries, () => {
+      try { localStorage.setItem(CHANGELOG_SEEN_KEY, APP_VERSION); } catch (_) {}
+    });
+  }
   const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
 
   // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
@@ -398,6 +444,7 @@
     initNav(page);
     wrapTables(main);
     checkUpdate(nav);
+    showChangelogIfUpdated();
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
@@ -416,6 +463,6 @@
   }
 
   root.TTT = root.TTT || {};
-  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText, playerPicker, itemPicker };
-  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate, wrapTables, playerSuggestions, itemSuggestions };
+  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText, playerPicker, itemPicker, changelogDialog };
+  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate, wrapTables, playerSuggestions, itemSuggestions, changelogEntriesSince, showChangelogIfUpdated };
 })(typeof window !== "undefined" ? window : globalThis);

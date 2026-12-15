@@ -16,8 +16,22 @@ assert.ok(fs.existsSync(path.join(root, cfg.webDir, "index.html")), "webDir/inde
 // les 9 pages + assets clés existent dans webDir (l'APK embarque tout, hors serveur)
 const pages = ["index.html", "players.html", "player.html", "games.html", "game.html", "finder.html", "history.html", "new-match.html", "settings.html", "tournament.html"];
 for (const p of pages) assert.ok(fs.existsSync(path.join(root, "static", p)), "page présente : " + p);
-for (const a of ["manifest.webmanifest", "sw.js", "styles.css", "js/app.js", "js/scoring.js", "js/store.js", "js/share.js", "js/seed-games.js", "icons/icon-192.png"]) {
+for (const a of ["manifest.webmanifest", "sw.js", "styles.css", "js/app.js", "js/changelog.js", "js/scoring.js", "js/store.js", "js/share.js", "js/seed-games.js", "icons/icon-192.png"]) {
   assert.ok(fs.existsSync(path.join(root, "static", a)), "asset présent : " + a);
+}
+// changelog.js chargé par TOUTES les pages (pop-up nouveautés + patch notes)
+for (const p of pages) {
+  assert.ok(fs.readFileSync(path.join(root, "static", p), "utf8").includes("js/changelog.js"), p + " charge changelog.js");
+}
+// données de patch notes valides : versions semver-ish, items non vides, triées du plus récent au plus ancien
+const changelog = require(path.join(root, "static", "js", "changelog.js"));
+assert.ok(Array.isArray(changelog) && changelog.length >= 5, "changelog : au moins 5 versions");
+for (const e of changelog) {
+  assert.ok(/^\d+\.\d+\.\d+$/.test(e.version), "version semver : " + e.version);
+  assert.ok(Array.isArray(e.items) && e.items.length && e.items.every((i) => typeof i === "string" && i.length > 3), "items non vides pour v" + e.version);
+}
+for (let i = 1; i < changelog.length; i++) {
+  assert.ok(changelog[i - 1].version.localeCompare(changelog[i].version, undefined, { numeric: true }) > 0, "tri décroissant des versions");
 }
 // les pages référencent leurs assets en relatif (pas de /api/ pour les assets) -> OK dans une WebView
 for (const p of pages) {

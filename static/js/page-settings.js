@@ -136,6 +136,13 @@
       }))
     ));
 
+    // À propos : version + patch notes complètes
+    main.appendChild(h("div", { class: "panel" },
+      h("h2", { style: "margin-top:0", text: "ℹ️ À propos" }),
+      h("p", { class: "muted small", text: "Version de l'app : v" + TTT.util.APP_VERSION + (window.Capacitor ? " (APK Android autonome)" : " (PWA / navigateur)") }),
+      h("button", { class: "secondary", text: "📜 Patch notes (toutes les versions)", onclick: () => TTT.dom.changelogDialog("📜 Patch notes", TTT.CHANGELOG) })
+    ));
+
     // Reset des scores globaux (toutes les parties), protégé par mot de passe (hash SHA-256 côté client)
     const RESET_PASSWORD_SHA256 = "47640e5f52b61369ed665d52e51fcd0d0577385d0d531b8eb91018ecb947df5d";
     main.appendChild(h("div", { class: "panel", style: "border-color: var(--danger)" },
