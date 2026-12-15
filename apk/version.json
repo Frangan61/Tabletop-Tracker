@@ -1,5 +1,5 @@
 {
-  "version": "0.1.9",
+  "version": "0.2.0",
   "apk": "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk",
-  "notes": "nouvel onglet 🗓️ Historique : calendrier filtré par joueurs et jeux, les jours correspondants s'allument"
+  "notes": "recherche de joueurs, favoris d'abord, partage d'une journée en code TTT2: depuis l'onglet Historique"
 }
