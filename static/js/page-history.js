@@ -63,11 +63,58 @@
       calPanel.appendChild(h("p", { class: "muted small", text: "Les jours allumés correspondent aux filtres (joueurs et/ou jeux). Clique pour voir les parties de ce jour." }));
     }
 
+    // Dialog de partage de la journée : optionnellement filtrée par un joueur
+    function shareDay(dayMatches) {
+      const pids = new Set();
+      dayMatches.forEach((m) => m.entries.forEach((e) => pids.add(e.playerId)));
+      const items = [...pids].map((pid) => { const p = s.players.find((x) => x.id === pid); return { label: p ? p.name : "?", value: pid }; }).sort((a, b) => a.label.localeCompare(b.label));
+      const sel = new Set();
+      const ta = h("textarea", { readonly: true, style: "width:100%;min-height:110px" });
+      const countEl = h("p", { class: "muted small" });
+      function regen() {
+        const ids = dayMatches.filter((m) => !sel.size || m.entries.some((e) => sel.has(e.playerId))).map((m) => m.id);
+        try {
+          ta.value = ids.length ? TTT.share.encodeMatches(s, ids) : "";
+          const names = [...sel].map((pid) => { const p = s.players.find((x) => x.id === pid); return p ? p.name : "?"; }).join(", ");
+          countEl.textContent = ids.length + " partie(s) partagée(s)" + (sel.size ? " — uniquement celles avec " + names : " — tous les joueurs de la journée");
+        } catch (e) {
+          ta.value = "";
+          countEl.textContent = "Erreur : " + e.message;
+        }
+      }
+      const overlay = h("div", { class: "overlay" },
+        h("div", { class: "dialog panel" },
+          h("h2", { style: "margin-top:0", text: "🔗 Partager la journée du " + fmtDate(selectedDate) }),
+          h("p", { class: "muted small", text: "Code TTT2: multi-parties. Optionnel : choisis un joueur pour ne transférer que les parties où il est présent." }),
+          itemPicker(items, sel, regen, "Filtrer par un joueur (optionnel)…"),
+          countEl,
+          ta,
+          h("div", { class: "btn-row" },
+            h("button", {
+              text: "📋 Copier le code",
+              onclick: async function () {
+                try { await navigator.clipboard.writeText(ta.value); this.textContent = "✅ Copié !"; }
+                catch (e) { ta.focus(); ta.select(); }
+              },
+            }),
+            h("button", { class: "secondary", text: "Fermer", onclick: () => { if (overlay.remove) overlay.remove(); else if (overlay.parentNode) overlay.parentNode.removeChild(overlay); } })
+          )
+        )
+      );
+      document.body.appendChild(overlay);
+      regen();
+    }
+
     function renderList() {
       clear(listWrap);
       const rows = TTT.stats.matchesFiltered(s, filters());
       const dayRows = selectedDate ? rows.filter((m) => m.date === selectedDate) : rows;
       listWrap.appendChild(h("h2", { text: selectedDate ? "Parties du " + fmtDate(selectedDate) + " (" + dayRows.length + ")" : "Parties correspondantes (" + dayRows.length + ")" }));
+      if (selectedDate && dayRows.length) {
+        listWrap.appendChild(h("div", { class: "toolbar" },
+          h("button", { text: "🔗 Partager cette journée (" + dayRows.length + " partie(s))", onclick: () => shareDay(dayRows) })
+        ));
+      }
       if (!dayRows.length) {
         listWrap.appendChild(h("p", { class: "muted", text: "Aucune partie ne correspond." }));
         return;

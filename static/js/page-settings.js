@@ -102,10 +102,10 @@
     ));
 
     // Import d'une partie partagée via code (TTT1:...)
-    const codeIn = h("textarea", { id: "share-code", placeholder: "Colle ici le code reçu, il commence par TTT1:…", style: "min-height:90px" });
+    const codeIn = h("textarea", { id: "share-code", placeholder: "Colle ici le code reçu (TTT1:… une partie, TTT2:… plusieurs / une journée)…", style: "min-height:90px" });
     main.appendChild(h("div", { class: "panel" },
-      h("h2", { style: "margin-top:0", text: "📥 Importer une partie partagée" }),
-      h("p", { class: "muted small", text: "Un ami t'a envoyé un code de partie (bouton 🔗 Partager sur une partie) ? Colle-le ici : la partie s'ajoute à ta base (jeu et joueurs créés automatiquement s'ils n'existent pas, points recalculés avec ton historique)." }),
+      h("h2", { style: "margin-top:0", text: "📥 Importer un code partagé" }),
+      h("p", { class: "muted small", text: "Un ami t'a envoyé un code (bouton 🔗 Partager sur une partie ou sur une journée dans l'onglet Historique) ? Colle-le ici : TTT1:… = une partie, TTT2:… = plusieurs d'un coup. Jeux et joueurs créés automatiquement s'ils n'existent pas, points recalculés avec ton historique." }),
       codeIn,
       h("div", { class: "btn-row" }, h("button", {
         text: "Importer ce code",
@@ -113,7 +113,15 @@
           try {
             const r = TTT.share.importMatchCode(state(), codeIn.value, TTT.store);
             if (r.duplicate) {
-              alert("Cette partie est déjà dans ta base.");
+              alert(r.multi ? "Toutes ces parties sont déjà dans ta base." : "Cette partie est déjà dans ta base.");
+              return;
+            }
+            if (r.multi) {
+              const parts = [r.imported + " partie(s) importée(s) ✅" + (r.duplicates ? " · " + r.duplicates + " doublon(s) ignoré(s)" : "")];
+              if (r.createdGames) parts.push(r.createdGames + " jeu(x) ajouté(s)");
+              if (r.updatedGames) parts.push(r.updatedGames + " jeu(x) rectifié(s)");
+              if (r.createdPlayers.length) parts.push("joueur(s) créé(s) : " + r.createdPlayers.join(", "));
+              location.href = "index.html?msg=" + encodeURIComponent(parts.join(" · "));
               return;
             }
             const parts = ["Partie importée ✅"];

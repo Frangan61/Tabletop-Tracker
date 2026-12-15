@@ -180,4 +180,51 @@ assert.strictEqual(rG2.createdGame, false);
 assert.strictEqual(rG2.updatedGame, true, "infos rectifiées");
 assert.strictEqual(store.load().games[0].lowestScoreWins, true, "flag rectifié sur le jeu existant");
 
-console.log("share.test.js : OK (encode/decode, import multi-appareils, anti-doublon, rectification du jeu existant, bestPlayers, lowestScoreWins, recalcul, codes invalides)");
+// --- TTT2:// --- TTT2: plusieurs parties en un seul code (ex. partage d'une journée) ---
+// bloc autonome (sA est reset plus haut dans le fichier)
+let sDay = freshState();
+const dPaul = store.addPlayer(sDay, "Paul");
+const dHenri = store.addPlayer(sDay, "Henri");
+const dLea = store.addPlayer(sDay, "Léa");
+const dDuel = store.addGame(sDay, { name: "7 Wonders Duel", bggId: "148531", complexity: 2.2 });
+const dCatan = store.addGame(sDay, { name: "Catan", bggId: "13", complexity: 2.3 });
+const mB = store.addMatch(sDay, { gameId: dCatan.id, date: "2025-02-01", entries: [{ playerId: dPaul.id, score: 9 }, { playerId: dHenri.id, score: 7 }, { playerId: dLea.id, score: 5 }] });
+const mC = store.addMatch(sDay, { gameId: dDuel.id, date: "2025-02-01", entries: [{ playerId: dPaul.id, score: 41 }, { playerId: dHenri.id, score: 58 }] });
+
+const dayCode = share.encodeMatches(sDay, [mB.id, mC.id]);
+assert.ok(dayCode.startsWith("TTT2:"), "préfixe TTT2");
+assert.strictEqual(share.decodeMatches(dayCode).length, 2, "2 parties décodées");
+assert.throws(() => share.decodeMatch(dayCode), /TTT1/, "TTT2 refusé par decodeMatch");
+assert.throws(() => share.decodeMatches(code), /TTT2/, "TTT1 refusé par decodeMatches");
+assert.throws(() => share.encodeMatches(sDay, []), /Aucune partie/);
+
+// import du code multi chez un nouvel appareil
+let stDay = freshState();
+let dayR = share.importMatchCode(stDay, dayCode, store);
+assert.ok(dayR.multi, "résultat multi");
+assert.strictEqual(dayR.imported, 2, "2 parties importées");
+assert.strictEqual(dayR.duplicates, 0);
+assert.strictEqual(stDay.matches.length, 2);
+assert.strictEqual(stDay.players.length, 3, "Paul, Henri, Léa créés");
+assert.strictEqual(stDay.games.length, 2, "2 jeux créés");
+assert.deepStrictEqual(dayR.createdPlayers.sort(), ["Léa", "Paul", "Henri"].sort());
+
+// ré-import : tout est doublon
+dayR = share.importMatchCode(stDay, dayCode, store);
+assert.strictEqual(dayR.imported, 0);
+assert.strictEqual(dayR.duplicates, 2, "anti-doublon multi");
+assert.ok(dayR.duplicate, "flag duplicate quand tout est en double");
+
+// code partiel filtré par joueur côté expéditeur (seulement les parties avec Paul)
+const dayCodePaul = share.encodeMatches(sDay, [mB.id, mC.id].filter((id) => sDay.matches.find((m) => m.id === id).entries.some((e) => e.playerId === dPaul.id)));
+let stDay2 = freshState();
+const dayR3 = share.importMatchCode(stDay2, dayCodePaul, store);
+assert.strictEqual(dayR3.imported, 2, "les 2 parties du 01/02 contiennent Paul");
+// un code ne contenant que mB (Léa présente) importe bien Léa
+const dayCodeOnlyB = share.encodeMatches(sDay, [mB.id]);
+let stDay3 = freshState();
+const dayR4 = share.importMatchCode(stDay3, dayCodeOnlyB, store);
+assert.strictEqual(dayR4.imported, 1);
+assert.ok(stDay3.players.some((p) => p.name === "Léa"), "Léa créée via le code partiel");
+
+console.log("share.test.js : OK (encode/decode, import multi-appareils, anti-doublon, rectification, TTT2 multi-parties + filtre joueur, codes invalides)");

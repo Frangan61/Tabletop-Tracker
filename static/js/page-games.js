@@ -165,9 +165,12 @@
         return;
       }
       const q = (searchIn.value || "").trim().toLowerCase();
-      const games = q
-        ? st.games.filter((g) => g.name.toLowerCase().includes(q) || (g.tags || []).some((t) => t.toLowerCase().includes(q)))
-        : st.games;
+      // favoris d'abord, puis alphabétique
+      const games = TTT.stats.sortFavoritesFirst(
+        q
+          ? st.games.filter((g) => g.name.toLowerCase().includes(q) || (g.tags || []).some((t) => t.toLowerCase().includes(q)))
+          : st.games
+      );
       if (!games.length) {
         panel.appendChild(h("p", { class: "muted", text: "Aucun jeu ne correspond à « " + searchIn.value + " »." }));
         return;

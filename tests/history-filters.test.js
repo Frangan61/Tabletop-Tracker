@@ -68,4 +68,11 @@ assert.deepStrictEqual([...daysMatching(S2, { playerIds: ["p1", "p2"] })], ["202
 assert.deepStrictEqual([...daysMatching(S2, { gameIds: ["g1"] })].sort(), ["2025-01-10", "2025-03-05"], "jours allumés : filtre jeu");
 assert.deepStrictEqual([...daysMatching(S2, {})].sort(), ["2025-01-10", "2025-01-12", "2025-03-05"], "jours allumés : sans filtre = tout");
 
-console.log("history-filters.test.js : OK (matchesWithAll, daysWithMatches, filterHistoryByDate, monthGrid, matchesFiltered, daysMatching)");
+// --- sortFavoritesFirst (page Jeux : favoris d'abord, puis alphabétique, sans mutation) ---
+const { sortFavoritesFirst } = TTT.stats;
+const gl = [{ name: "Zelda", favorite: false }, { name: "Catan", favorite: true }, { name: "Avalon", favorite: true }, { name: "7W", favorite: false }];
+const sorted = sortFavoritesFirst(gl);
+assert.deepStrictEqual(sorted.map((g) => g.name), ["Avalon", "Catan", "7W", "Zelda"], "favoris d'abord puis alpha");
+assert.strictEqual(gl[0].name, "Zelda", "tableau d'origine non muté");
+
+console.log("history-filters.test.js : OK (matchesWithAll, daysWithMatches, filterHistoryByDate, monthGrid, matchesFiltered, daysMatching, sortFavoritesFirst)");

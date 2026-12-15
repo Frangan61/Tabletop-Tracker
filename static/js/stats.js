@@ -259,7 +259,12 @@
     return set;
   }
 
-  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter, filterHistoryByDate, daysWithMatches, matchesWithAll, monthGrid, matchesFiltered, daysMatching };
+  // tri : favoris d'abord, puis alphabétique (copie, ne mute pas l'entrée)
+  function sortFavoritesFirst(games) {
+    return games.slice().sort((a, b) => ((b.favorite ? 1 : 0) - (a.favorite ? 1 : 0)) || String(a.name).localeCompare(String(b.name)));
+  }
+
+  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter, filterHistoryByDate, daysWithMatches, matchesWithAll, monthGrid, matchesFiltered, daysMatching, sortFavoritesFirst };
   root.TTT = root.TTT || {};
   root.TTT.stats = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
