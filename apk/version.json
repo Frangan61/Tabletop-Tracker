@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.2.1",
   "apk": "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/tabletop-tracker-debug.apk",
-  "notes": "recherche de joueurs, favoris d'abord, partage d'une journée en code TTT2: depuis l'onglet Historique"
+  "notes": "pop-up 🎉 nouveautés après une mise à jour + bouton 📜 Patch notes dans ⚙ Paramètres"
 }
