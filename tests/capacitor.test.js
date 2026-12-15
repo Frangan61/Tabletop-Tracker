@@ -71,4 +71,10 @@ assert.ok(patch.includes(".secrets/ttt-signing.keystore"), "clé par défaut hor
 const gi = fs.readFileSync(path.join(root, ".gitignore"), "utf8");
 assert.ok(gi.includes(".secrets/") && gi.includes("*.keystore"), ".gitignore : .secrets/ et *.keystore exclus");
 
+// calendrier : ne déborde pas du cadre (minmax(0,1fr) + panneau borné) ; picker joueurs (recherche au lieu de liste)
+assert.ok(css2.includes("repeat(7, minmax(0, 1fr))"), "cal-grid : minmax(0,1fr) anti-débordement");
+assert.ok(css2.includes(".cal-panel"), "panneau calendrier borné (.cal-panel)");
+assert.ok(css2.includes(".picker-input"), "player picker : champ de recherche");
+assert.ok(appjs.includes("playerPicker"), "app.js : playerPicker (recherche joueurs)");
+
 console.log("capacitor.test.js : OK (config valide, webDir=static autonome, 9 pages, package.json, .gitignore)");

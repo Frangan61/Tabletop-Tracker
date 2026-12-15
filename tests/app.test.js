@@ -118,4 +118,13 @@ assert.strictEqual(wrap[0].children[0], tbl, "la table est dans le wrap");
 TTT.util.wrapTables(rootEl); // idempotent : pas de double wrap
 assert.strictEqual(host.children.filter((c) => c.attrs && c.attrs.class === "table-wrap").length, 1, "pas de double enveloppement");
 
-console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions, wrapTables)");
+// --- playerSuggestions : recherche de prénoms insensible casse/accents, exclusions, onlyIds ---
+const pstate = { players: [{ id: "p1", name: "Paul" }, { id: "p2", name: "Arthur" }, { id: "p3", name: "Léa" }, { id: "p4", name: "Paula" }] };
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "pa").map((x) => x.value), ["p1", "p4"], "pa -> Paul, Paula");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "lea").map((x) => x.value), ["p3"], "accents ignorés");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { excludeIds: ["p1", "p2"] }).map((x) => x.value), ["p3", "p4"], "exclusions (déjà sélectionnés)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { onlyIds: ["p2", "p3"] }).map((x) => x.value), ["p2", "p3"], "onlyIds (joueurs du jeu)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "xyz"), [], "aucun match");
+assert.ok(TTT.util.playerSuggestions(pstate, "").length <= 12, "limité à 12 suggestions");
+
+console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions, wrapTables, playerSuggestions)");

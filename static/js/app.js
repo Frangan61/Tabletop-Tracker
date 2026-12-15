@@ -2,7 +2,7 @@
   "use strict";
 
   // Version de l'APK (à bumper à chaque build publié sur la branche apk/) + manifeste de mise à jour
-  const APP_VERSION = "0.1.6";
+  const APP_VERSION = "0.1.7";
   const UPDATE_JSON_URL = "https://raw.githubusercontent.com/Frangan61/Tabletop-Tracker/apk/v0.1.0/apk/version.json";
 
   // compare "0.1.2" vs "0.1.10" -> 1 si a > b, -1 si a < b, 0 si égal
@@ -81,6 +81,52 @@
         }
       }).observe(rootEl, { childList: true, subtree: true });
     }
+  }
+
+  // suggestions de joueurs pour un champ de recherche (insensible casse/accents, via normText)
+  function playerSuggestions(state, query, opts) {
+    opts = opts || {};
+    const exclude = opts.excludeIds || [];
+    const only = opts.onlyIds || null;
+    const q = normText(query || "");
+    return state.players
+      .filter((p) => !exclude.includes(p.id) && (!only || only.includes(p.id)))
+      .map((p) => ({ label: p.name, value: p.id, sub: opts.sub ? opts.sub(p.id) : null }))
+      .filter((it) => !q || normText(it.label).includes(q))
+      .slice(0, 12);
+  }
+
+  // Champ de recherche de joueurs + chips des joueurs sélectionnés (✕ pour retirer).
+  // Évite d'afficher une centaine de prénoms : on tape, ça filtre.
+  function playerPicker(state, selected, onChange, placeholder, opts) {
+    opts = opts || {};
+    const wrap = h("div", { class: "picker" });
+    const chips = h("div", { class: "tag-cloud" });
+    const input = h("input", { type: "text", class: "picker-input", placeholder: placeholder || "🔍 Rechercher un joueur…" });
+    function renderChips() {
+      clear(chips);
+      for (const pid of selected) {
+        const p = state.players.find((x) => x.id === pid);
+        chips.appendChild(h("span", {
+          class: "chip on", text: (p ? p.name : "?") + " ✕", title: "Retirer",
+          onclick: () => { selected.delete(pid); renderChips(); onChange(); },
+        }));
+      }
+    }
+    autocomplete(input,
+      () => playerSuggestions(state, input.value, { excludeIds: [...selected], onlyIds: opts.onlyIds, sub: opts.sub }),
+      (it) => {
+        if (!state.players.some((p) => p.id === it.value)) return; // ignore le texte libre
+        selected.add(it.value);
+        input.value = "";
+        renderChips();
+        onChange();
+      }
+    );
+    wrap.appendChild(chips);
+    wrap.appendChild(input);
+    renderChips();
+    return wrap;
   }
 
   function h(tag, attrs) {
@@ -354,6 +400,6 @@
   }
 
   root.TTT = root.TTT || {};
-  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText };
-  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate, wrapTables };
+  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, deleteMatchButton, autocomplete, filterItems, normText, playerPicker };
+  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce, compareVersions, APP_VERSION, checkUpdate, wrapTables, playerSuggestions };
 })(typeof window !== "undefined" ? window : globalThis);

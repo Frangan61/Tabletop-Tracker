@@ -215,18 +215,14 @@
     const filterPlayers = [...counts.entries()].sort((a, b) => b[1] - a[1] || ((s.players.find((x) => x.id === a[0]) || {}).name || "").localeCompare((s.players.find((x) => x.id === b[0]) || {}).name || "")).map(([pid]) => pid);
     const selected = new Set();
     if (filterPlayers.length) {
+      // champ de recherche (au lieu d'une longue liste de prénoms) + chips des sélectionnés
+      const picker = TTT.dom.playerPicker(s, selected, () => renderHist(), "Rechercher un joueur…", {
+        onlyIds: filterPlayers,
+        sub: (pid) => counts.get(pid) + " partie(s)",
+      });
       main.appendChild(h("div", { class: "toolbar" },
         h("span", { class: "muted", text: "🔍 Filtrer par joueur(s) (parties communes, même avec d'autres) :" }),
-        filterPlayers.map((pid) => {
-          const p = s.players.find((x) => x.id === pid);
-          const name = p ? p.name : "?";
-          return h("span", {
-            class: "chip clickable" + (selected.has(pid) ? " on" : ""),
-            text: name + " (" + counts.get(pid) + ")",
-            title: "Ne garder que les parties où " + name + " a joué" + (selected.size ? " ET les autres sélectionnés" : ""),
-            onclick: () => { if (selected.has(pid)) selected.delete(pid); else selected.add(pid); renderHist(); },
-          });
-        }),
+        picker,
         h("button", { class: "secondary", text: "✕ tout afficher", onclick: () => { selected.clear(); renderHist(); } })
       ));
     }

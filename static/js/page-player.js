@@ -101,7 +101,7 @@
     const daysSet = TTT.stats.daysWithMatches(s, p.id);
 
     main.appendChild(h("h2", { text: "📅 Calendrier des parties" }));
-    const calPanel = h("div", { class: "panel" });
+    const calPanel = h("div", { class: "panel cal-panel" });
     main.appendChild(calPanel);
     const histWrap = h("div");
     main.appendChild(histWrap);
