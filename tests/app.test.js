@@ -12,10 +12,11 @@ function makeEl(tag) {
         throw new TypeError("appendChild: parameter 1 is not of type 'Node'");
       }
       this.children.push(c);
+      if (c && typeof c === "object") c.parentElement = this;
       return c;
     },
     removeChild(c) { this.children = this.children.filter((x) => x !== c); },
-    addEventListener() {},
+    addEventListener(t, f) { (this._l = this._l || {})[t] = f; },
   };
   Object.defineProperty(el, "textContent", { get() { return this._t || ""; }, set(v) { this._t = String(v); } });
   Object.defineProperty(el, "className", { get() { return this.attrs.class || ""; }, set(v) { this.attrs.class = v; } });
@@ -74,4 +75,56 @@ assert.strictEqual(filterItems(items, "").length, 4, "vide -> tout");
 assert.strictEqual(filterItems(items, "zzz").length, 0);
 assert.ok(typeof TTT.dom.autocomplete === "function", "autocomplete exposé");
 
-console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete)");
+// --- deleteMatchButton : supprime la partie après confirmation ---
+global.confirm = () => true;
+global.alert = () => {};
+const st = TTT.store.load(); // 50 jeux seedés, 0 joueur, 0 partie
+const pa = TTT.store.addPlayer(st, "A");
+const pb = TTT.store.addPlayer(st, "B");
+const g = TTT.store.addGame(st, { name: "Jeu Test", complexity: 1 });
+const m = TTT.store.addMatch(st, { gameId: g.id, date: "2025-01-01", entries: [{ playerId: pa.id, score: 5 }, { playerId: pb.id, score: 3 }] });
+assert.strictEqual(TTT.store.load().matches.length, 1);
+const delBtn = TTT.dom.deleteMatchButton(st, m.id);
+assert.strictEqual(delBtn.attrs.class, "danger");
+delBtn._l.click();
+assert.strictEqual(TTT.store.load().matches.length, 0, "partie supprimée après confirmation");
+global.confirm = () => false; // annulation -> rien supprimé
+const m2 = TTT.store.addMatch(st, { gameId: g.id, date: "2025-01-02", entries: [{ playerId: pa.id, score: 5 }, { playerId: pb.id, score: 3 }] });
+TTT.dom.deleteMatchButton(st, m2.id)._l.click();
+assert.strictEqual(TTT.store.load().matches.length, 1, "annulation = la partie reste");
+
+// --- compareVersions (mise à jour in-app de l'APK) ---
+const { compareVersions, APP_VERSION } = TTT.util;
+assert.strictEqual(typeof APP_VERSION, "string");
+assert.strictEqual(compareVersions("0.1.2", "0.1.1"), 1, "0.1.2 > 0.1.1");
+assert.strictEqual(compareVersions("0.1.1", "0.1.1"), 0);
+assert.strictEqual(compareVersions("0.1.0", "0.1.2"), -1);
+assert.strictEqual(compareVersions("0.1.10", "0.1.9"), 1, "comparaison numérique, pas lexicographique");
+assert.strictEqual(compareVersions("0.2", "0.1.9"), 1);
+
+// --- wrapTables : chaque <table> est enveloppée dans .table-wrap (scroll horizontal, petits écrans) ---
+const rootEl = makeEl("main");
+const tbl = makeEl("table");
+tbl.tagName = "TABLE"; // le mock expose .tag, le vrai DOM expose .tagName
+const host = makeEl("div");
+host.appendChild(tbl);
+tbl.parentElement = host;
+host.insertBefore = function (n) { this.children.push(n); };
+rootEl.querySelectorAll = () => [tbl];
+TTT.util.wrapTables(rootEl);
+const wrap = host.children.filter((c) => c.attrs && c.attrs.class === "table-wrap");
+assert.strictEqual(wrap.length, 1, "table enveloppée dans .table-wrap");
+assert.strictEqual(wrap[0].children[0], tbl, "la table est dans le wrap");
+TTT.util.wrapTables(rootEl); // idempotent : pas de double wrap
+assert.strictEqual(host.children.filter((c) => c.attrs && c.attrs.class === "table-wrap").length, 1, "pas de double enveloppement");
+
+// --- playerSuggestions : recherche de prénoms insensible casse/accents, exclusions, onlyIds ---
+const pstate = { players: [{ id: "p1", name: "Paul" }, { id: "p2", name: "Arthur" }, { id: "p3", name: "Léa" }, { id: "p4", name: "Paula" }] };
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "pa").map((x) => x.value), ["p1", "p4"], "pa -> Paul, Paula");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "lea").map((x) => x.value), ["p3"], "accents ignorés");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { excludeIds: ["p1", "p2"] }).map((x) => x.value), ["p3", "p4"], "exclusions (déjà sélectionnés)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "", { onlyIds: ["p2", "p3"] }).map((x) => x.value), ["p2", "p3"], "onlyIds (joueurs du jeu)");
+assert.deepStrictEqual(TTT.util.playerSuggestions(pstate, "xyz"), [], "aucun match");
+assert.ok(TTT.util.playerSuggestions(pstate, "").length <= 12, "limité à 12 suggestions");
+
+console.log("app.test.js : OK (h(), attributs, select map, filterItems/autocomplete, deleteMatchButton, compareVersions, wrapTables, playerSuggestions)");
