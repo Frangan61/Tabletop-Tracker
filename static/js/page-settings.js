@@ -95,28 +95,30 @@
 
     // Panneau d'installation de l'application (PWA)
     (function () {
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       const standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
-      let body;
-      if (standalone) {
-        body = h("p", { class: "muted small", text: "Application installée — tu l'utilises déjà. ✔️" });
-      } else if (TTT.util.canInstall && TTT.util.canInstall()) {
-        body = h("button", {
-          text: "📲 Installer l'application",
-          onclick: async function () {
+      const btnInstall = h("button", {
+        text: "📲 Installer l'application",
+        onclick: async function () {
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+          if (TTT.util.canInstall && TTT.util.canInstall()) {
             const ok = await TTT.util.installApp();
             if (ok) { alert("Application installée ! Tu la retrouveras sur ton écran d'accueil."); location.reload(); }
+            return;
           }
-        });
-      } else if (isIOS) {
-        body = h("p", { class: "muted small", text: "Sur iPhone / iPad : ouvre cette page dans Safari, appuie sur le bouton Partager (carré avec flèche), puis choisis « Sur l'écran d'accueil »." });
-      } else {
-        body = h("p", { class: "muted small", text: "Ton navigateur ne propose pas d'installation (ou l'application l'est déjà). Sur ordinateur, cherche l'icône d'installation dans la barre d'adresse." });
-      }
+          if (isIOS) {
+            alert("Sur iPhone / iPad : ouvre cette page dans Safari, appuie sur le bouton Partager (carré avec flèche), puis choisis « Sur l'écran d'accueil ».");
+            return;
+          }
+          alert("Ton navigateur n'a pas encore proposé l'installation.\nSur Chrome, patiente quelques secondes sur la page puis réessaie ; sur ordinateur, cherche l'icône d'installation dans la barre d'adresse.");
+        }
+      });
       main.appendChild(h("div", { class: "panel" },
         h("h2", { style: "margin-top:0", text: "Application" }),
-        body
+        standalone ? h("p", { class: "muted small", text: "Application installée — tu l'utilises déjà. ✔️" }) : h("div", null,
+          btnInstall,
+          h("p", { class: "muted small", text: "Ajoute l'application à ton écran d'accueil pour l'utiliser comme une vraie app, même hors ligne." })
+        )
       ));
     })();
 
