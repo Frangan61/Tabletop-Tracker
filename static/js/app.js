@@ -255,7 +255,7 @@
     checkUpdate();
   }
 
-  const APP_VERSION = "1.0.3";
+  const APP_VERSION = "1.0.4";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -274,5 +274,17 @@
 
   root.TTT = root.TTT || {};
   root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, autocomplete, filterItems, normText };
-  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce };
+  let deferredInstall = null;
+  root.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; });
+
+  root.TTT.util = { daysAgoFilter, initNav, state, boot, sha256Hex, debounce,
+    canInstall: function () { return !!deferredInstall; },
+    installApp: async function () {
+      if (!deferredInstall) return false;
+      const p = deferredInstall;
+      deferredInstall = null;
+      await p.prompt();
+      const choice = await p.userChoice;
+      return choice && choice.outcome === "accepted";
+    } };
 })(typeof window !== "undefined" ? window : globalThis);
