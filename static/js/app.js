@@ -102,6 +102,15 @@
   }
 
   function download(filename, text, mime) {
+    // iOS en mode application installée ignore les telechargements blob : proposer la copie
+    const standalone = (window.navigator.standalone === true) ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    const ua = window.navigator.userAgent || "";
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
+    if (standalone && isIOS) {
+      shareDialog("Telechargement indisponible en mode application", text);
+      return;
+    }
     const blob = new Blob([text], { type: mime || "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = h("a", { href: url, download: filename });
