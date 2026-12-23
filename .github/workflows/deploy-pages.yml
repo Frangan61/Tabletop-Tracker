@@ -34,7 +34,7 @@ jobs:
               for y in range(size):
                   f = y / size
                   d.line([(0, y), (size, y)], fill=(int(30 + 25 * f), int(80 + 20 * f), int(150 + 40 * f)))
-              fs = int(size * (0.38 if maskable else 0.5))
+              fs = int(size * (0.28 if maskable else 0.42))
               font = ImageFont.truetype(FONT, fs) if FONT else ImageFont.load_default()
               canvas = size * 2
               timg = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
@@ -48,7 +48,7 @@ jobs:
               a = a.point(lambda p: int(p * 0.3))
               ghost = Image.merge("RGBA", (r, g, b, a))
               comp = timg.copy()
-              comp.alpha_composite(ghost, (0, int(h * 0.35)))
+              comp.alpha_composite(ghost, (0, int(h * (0.15 if maskable else 0.35))))
               comp = comp.rotate(-45, resample=Image.BICUBIC)
               comp = comp.crop((size // 2, size // 2, size // 2 + size, size // 2 + size))
               img.paste(comp, (0, 0), comp)
