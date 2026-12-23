@@ -48,10 +48,10 @@ jobs:
               y1_stem_bot = y1_bar_top + H
               comp = Image.new("RGBA", (S, S), (0, 0, 0, 0))
               d = ImageDraw.Draw(comp)
-              d.rectangle([cx - W // 2, y2_stem_top, cx + W // 2, y2_stem_bot], fill=BLUE)          # tige T2
+              d.rectangle([cx - STEM // 2, y2_stem_top, cx + STEM // 2, y2_stem_bot], fill=BLUE)    # tige T2
               d.rectangle([cx - W // 2, y2_stem_bot, cx + W // 2, y2_bar_bot], fill=BLUE)          # barre T2
               d.rectangle([cx - W // 2, y1_bar_top, cx + W // 2, y1_bar_bot], fill=BLUE)           # barre T1
-              d.rectangle([cx - W // 2, y1_bar_bot, cx + W // 2, y1_stem_bot], fill=BLUE)         # tige T1
+              d.rectangle([cx - STEM // 2, y1_bar_bot, cx + STEM // 2, y1_stem_bot], fill=BLUE)    # tige T1
               comp = comp.rotate(-45, resample=Image.BICUBIC)  # incliner 45deg vers la droite
               bbox = comp.getbbox()
               return comp.crop(bbox)
