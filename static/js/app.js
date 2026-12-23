@@ -122,6 +122,18 @@
     }, 100);
   }
 
+  // Enveloppe chaque tableau dans un conteneur a defilement horizontal pour que
+  // les donnees restent dans le cadre au lieu d elargir la page entiere
+  function wrapTables() {
+    document.querySelectorAll("table").forEach(function (tbl) {
+      var p = tbl.parentElement;
+      if (p && p.classList && p.classList.contains("table-scroll")) return;
+      var wrap = h("div", { class: "table-scroll" });
+      p.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
+  }
+
   function state() {
     return root.TTT.store.load();
   }
@@ -252,10 +264,14 @@
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
     render(main);
+    wrapTables();
+    try {
+      new MutationObserver(function () { wrapTables(); }).observe(document.documentElement, { childList: true, subtree: true });
+    } catch (e) {}
     checkUpdate();
   }
 
-  const APP_VERSION = "1.0.11";
+  const APP_VERSION = "1.0.12";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
