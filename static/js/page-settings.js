@@ -113,8 +113,20 @@
           alert("Ton navigateur n'a pas encore proposé l'installation.\nSur Chrome, patiente quelques secondes sur la page puis réessaie ; sur ordinateur, cherche l'icône d'installation dans la barre d'adresse.");
         }
       });
+      const iconImg = h("img", {
+        src: "icons/icon-512.png?t=" + Date.now(),
+        alt: "Icone",
+        style: "width:96px;height:96px;border-radius:22px;border:1px solid #ccc;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)"
+      });
       main.appendChild(h("div", { class: "panel" },
         h("h2", { style: "margin-top:0", text: "Application" }),
+        h("div", { style: "display:flex;align-items:center;gap:14px;margin-bottom:12px" },
+          iconImg,
+          h("div", null,
+            h("p", { style: "margin:0", text: "Aperçu de l'icône actuelle" }),
+            h("p", { class: "muted small", style: "margin:4px 0 0", text: "L'icône installée ne se met à jour qu'en réinstallant l'app. Cet aperçu montre toujours la dernière version en ligne." })
+          )
+        ),
         standalone ? h("p", { class: "muted small", text: "Application installée — tu l'utilises déjà. ✔️" }) : h("div", null,
           btnInstall,
           h("p", { class: "muted small", text: "Ajoute l'application à ton écran d'accueil pour l'utiliser comme une vraie app, même hors ligne." })
