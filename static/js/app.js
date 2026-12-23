@@ -252,6 +252,24 @@
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
     render(main);
+    checkUpdate();
+  }
+
+  const APP_VERSION = "1.0.1";
+  function checkUpdate() {
+    if (!navigator.onLine) return;
+    fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (data && data.version && data.version !== APP_VERSION) {
+          const b = h("div", { style: "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:999;background:#3d8b5f;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)" },
+            "Nouvelle version (" + data.version + ")",
+            h("button", { text: "Mettre à jour", onclick: function () { location.reload(); },
+              style: "border:none;background:#fff;color:#2c3e50;border-radius:12px;padding:4px 10px;font-weight:bold;cursor:pointer" }));
+          document.body.appendChild(b);
+        }
+      })
+      .catch(function () {});
   }
 
   root.TTT = root.TTT || {};
