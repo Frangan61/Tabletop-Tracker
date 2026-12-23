@@ -5,7 +5,7 @@
    - /api/* (proxy BGG) : réseau uniquement, jamais en cache. */
 "use strict";
 
-const CACHE = "ttt-v19";
+const CACHE = "ttt-v20";
 const SHELL = [
   "./",
   "index.html",
@@ -84,15 +84,12 @@ self.addEventListener("fetch", (event) => {
         .catch(() => caches.match(event.request).then((hit) => hit || caches.match("index.html")))
     );
   } else {
-    // Assets (js/css/manifest/icônes) : cache-first + revalidation en arrière-plan
-    // (stale-while-revalidate) -> chargement instantané, mise à jour pour la prochaine fois
+    // Assets (js/css/manifest/icônes) : réseau d'abord, cache en secours hors ligne
+    // -> un simple rechargement suffit pour obtenir la dernière version
     event.respondWith(
-      caches.match(event.request).then((hit) => {
-        const fresh = fetch(event.request)
-          .then((resp) => putInCache(event.request, resp))
-          .catch(() => null);
-        return hit || fresh;
-      })
+      fetch(event.request)
+        .then((resp) => putInCache(event.request, resp))
+        .catch(() => caches.match(event.request))
     );
   }
 });
