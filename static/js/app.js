@@ -255,7 +255,7 @@
     checkUpdate();
   }
 
-  const APP_VERSION = "1.0.8";
+  const APP_VERSION = "1.0.9";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })

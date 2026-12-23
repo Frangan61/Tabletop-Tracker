@@ -23,6 +23,44 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Generer les icones (2T bleu incline 45deg, reflet miroir)
+        run: |
+          pip install pillow
+          python - <<'PYEOF'
+          from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+          FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+          def make_icon(size, path, maskable=False):
+              img = Image.new("RGB", (size, size))
+              d = ImageDraw.Draw(img)
+              for y in range(size):
+                  f = y / size
+                  d.line([(0, y), (size, y)], fill=(int(30 + 25 * f), int(80 + 20 * f), int(150 + 40 * f)))
+              fs = int(size * (0.38 if maskable else 0.5))
+              font = ImageFont.truetype(FONT, fs)
+              canvas = size * 2
+              timg = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
+              td = ImageDraw.Draw(timg)
+              bbox = td.textbbox((0, 0), "2T", font=font)
+              w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+              pos = ((canvas - w) // 2 - bbox[0], (canvas - h) // 2 - bbox[1])
+              td.text(pos, "2T", font=font, fill=(255, 255, 255, 255))
+              ghost = ImageOps.flip(timg)
+              r, g, b, a = ghost.split()
+              a = a.point(lambda p: int(p * 0.3))
+              ghost = Image.merge("RGBA", (r, g, b, a))
+              comp = timg.copy()
+              comp.alpha_composite(ghost, (0, int(h * 0.35)))
+              comp = comp.rotate(-45, resample=Image.BICUBIC)
+              comp = comp.crop((size // 2, size // 2, size // 2 + size, size // 2 + size))
+              img.paste(comp, (0, 0), comp)
+              img.save(path, "PNG")
+
+          make_icon(512, "static/icons/icon-512.png")
+          make_icon(192, "static/icons/icon-192.png")
+          make_icon(512, "static/icons/icon-maskable-512.png", maskable=True)
+          PYEOF
       - uses: actions/configure-pages@v5
         with:
           enablement: true
