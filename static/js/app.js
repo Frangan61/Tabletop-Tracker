@@ -255,13 +255,25 @@
     checkUpdate();
   }
 
-  const APP_VERSION = "1.0.7";
+  const APP_VERSION = "1.0.8";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
+      .then(async function (data) {
         if (data && data.version && data.version !== APP_VERSION) {
+          // Ne proposer la mise a jour QUE si le nouveau code est reellement disponible
+          // (le CDN de GitHub Pages peut garder l'ancien code jusqu'a 10 minutes)
+          try {
+            const r = await fetch("js/app.js?t=" + Date.now(), { cache: "no-store" });
+            const txt = await r.text();
+            const m = txt.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+            if (!m || m[1] !== data.version) {
+              // Pas encore propage : reessayer dans 2 minutes
+              setTimeout(checkUpdate, 120000);
+              return;
+            }
+          } catch (e) { setTimeout(checkUpdate, 120000); return; }
           const b = h("div", { style: "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:999;background:#3d8b5f;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)" },
             "Nouvelle version (" + data.version + ")",
             h("button", { text: "Mettre à jour", onclick: async function () {
