@@ -1,16 +1,97 @@
 (function (root) {
   "use strict";
 
-  async function search(query) {
-    const r = await fetch("/api/bgg/search?q=" + encodeURIComponent(query));
-    if (!r.ok) throw new Error("Recherche BGG indisponible (' : lance le serveur local server.py pour chercher sur BoardGameGeek')");
+  // Appel direct a l'API XML de BoardGameGeek depuis le navigateur,
+  // avec le proxy du serveur local (/api/bgg/...) en solution de secours.
+
+  const BGG = "https://boardgamegeek.com/xmlapi2";
+
+  async function tryProxy(path, params) {
+    const r = await fetch("/api/bgg/" + path + "?" + new URLSearchParams(params));
+    if (!r.ok) throw new Error("proxy " + r.status);
     return r.json();
   }
 
+  async function bggFetch(url, attempts) {
+    for (let i = 0; i < attempts; i++) {
+      const r = await fetch(url);
+      if (r.status === 202) { await new Promise(function (res) { setTimeout(res, 2500); }); continue; }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return new DOMParser().parseFromString(await r.text(), "application/xml");
+    }
+    throw new Error("file d'attente BGG saturee");
+  }
+
+  async function searchDirect(query) {
+    const xml = await bggFetch(BGG + "/search?query=" + encodeURIComponent(query) + "&type=boardgame", 2);
+    return Array.prototype.slice.call(xml.querySelectorAll("item"), 0, 30).map(function (it) {
+      const n = it.querySelector("name");
+      const y = it.querySelector("yearpublished");
+      return {
+        id: it.getAttribute("id"),
+        name: (n && n.getAttribute("value")) || "Sans nom",
+        year: (y && y.getAttribute("value")) || null
+      };
+    });
+  }
+
+  async function thingDirect(id) {
+    const xml = await bggFetch(BGG + "/thing?id=" + encodeURIComponent(id) + "&stats=1", 4);
+    const item = xml.querySelector("item");
+    if (!item) throw new Error("reponse BGG inattendue");
+    let primary = null;
+    const names = item.querySelectorAll("name");
+    for (let i = 0; i < names.length; i++) if (names[i].getAttribute("type") === "primary") primary = names[i];
+    const w = item.querySelector("statistics ratings averageweight");
+    let weight = null;
+    if (w) { const v = parseFloat(w.getAttribute("value")); if (!isNaN(v)) weight = Math.round(v * 100) / 100; }
+    let best = null;
+    const polls = item.querySelectorAll("poll");
+    for (let i = 0; i < polls.length; i++) {
+      if (polls[i].getAttribute("name") !== "suggested_numplayers") continue;
+      const bests = [];
+      const results = polls[i].querySelectorAll("results result");
+      for (let j = 0; j < results.length; j++) {
+        if (results[j].getAttribute("value") === "Best") {
+          const np = results[j].parentNode.getAttribute("numplayers");
+          const num = parseInt(np, 10);
+          if (!isNaN(num)) bests.push(num);
+        }
+      }
+      if (bests.length) best = Math.max.apply(null, bests);
+    }
+    const text = function (sel) { const el = item.querySelector(sel); return el ? (el.textContent || "").trim() || null : null; };
+    const vals = function (sel) {
+      const els = item.querySelectorAll(sel); const out = [];
+      for (let i = 0; i < els.length; i++) { const v = els[i].getAttribute("value"); if (v) out.push(v); }
+      return out;
+    };
+    return {
+      id: item.getAttribute("id"),
+      name: primary ? primary.getAttribute("value") : ((names[0] && names[0].getAttribute("value")) || "Sans nom"),
+      year: text("yearpublished"),
+      complexity: weight,
+      minPlayers: text("minplayers"),
+      maxPlayers: text("maxplayers"),
+      bestPlayers: best,
+      playingtime: text("playingtime"),
+      minplaytime: text("minplaytime"),
+      maxplaytime: text("maxplaytime"),
+      categories: vals("boardgamecategory"),
+      mechanics: vals("boardgamemechanic"),
+      image: text("image"),
+      thumbnail: text("thumbnail")
+    };
+  }
+
+  async function search(query) {
+    try { return await searchDirect(query); }
+    catch (e) { try { return await tryProxy("search", { q: query }); } catch (e2) { throw new Error("Recherche BGG indisponible (" + e.message + ")"); } }
+  }
+
   async function thing(id) {
-    const r = await fetch("/api/bgg/thing?id=" + encodeURIComponent(id));
-    if (!r.ok) throw new Error("Fiche BGG indisponible (' : lance le serveur local server.py')");
-    return r.json();
+    try { return await thingDirect(id); }
+    catch (e) { try { return await tryProxy("thing", { id: id }); } catch (e2) { throw new Error("Fiche BGG indisponible (" + e.message + ")"); } }
   }
 
   root.TTT = root.TTT || {};
