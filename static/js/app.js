@@ -255,7 +255,7 @@
     checkUpdate();
   }
 
-  const APP_VERSION = "1.0.4";
+  const APP_VERSION = "1.0.5";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -264,7 +264,23 @@
         if (data && data.version && data.version !== APP_VERSION) {
           const b = h("div", { style: "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:999;background:#3d8b5f;color:#fff;padding:8px 12px;border-radius:20px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.25)" },
             "Nouvelle version (" + data.version + ")",
-            h("button", { text: "Mettre à jour", onclick: function () { location.reload(); },
+            h("button", { text: "Mettre à jour", onclick: async function () {
+                var refreshing = false;
+                try {
+                  if ("serviceWorker" in navigator) {
+                    navigator.serviceWorker.addEventListener("controllerchange", function () {
+                      if (refreshing) return; refreshing = true; location.reload();
+                    });
+                    var reg = await navigator.serviceWorker.getRegistration();
+                    if (reg) {
+                      await reg.update();
+                      if (reg.waiting) { reg.waiting.postMessage({ type: "SKIP_WAITING" }); return; }
+                      if (reg.installing) { reg.installing.postMessage({ type: "SKIP_WAITING" }); return; }
+                    }
+                  }
+                } catch (e) {}
+                location.reload();
+              },
               style: "border:none;background:#fff;color:#2c3e50;border-radius:12px;padding:4px 10px;font-weight:bold;cursor:pointer" }));
           document.body.appendChild(b);
         }
