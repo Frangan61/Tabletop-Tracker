@@ -31,21 +31,27 @@ jobs:
           # puis le tout est incline de 45 degres vers la droite, sur fond blanc
 
           def emblem():
-              S = 2000
+              # Deux T identiques en miroir : T2 (retourne) au-dessus, T1 en dessous,
+              # separes par un petit espace ; dessines a taille strictement egale.
+              S = 2600
               W, H, BAR, STEM, GAP = 760, 950, 165, 165, 55
-              x0 = (S - W) // 2
-              y0 = (S - H) // 2
-              t1 = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-              d = ImageDraw.Draw(t1)
-              d.rectangle([x0, y0, x0 + W, y0 + BAR], fill=BLUE)
-              d.rectangle([x0 + (W - STEM) // 2, y0 + BAR, x0 + (W + STEM) // 2, y0 + H], fill=BLUE)
-              flipped = ImageOps.flip(t1)
-              # la barre du T retourne est en bas de l'image ; la remonter pour qu'elle
-              # soit juste au-dessus de la barre de T1 avec un petit espace
-              dy = 2 * y0 - GAP - S
+              cx = S // 2
+              total = H + GAP + H
+              y0 = (S - total) // 2
+              # T2 retourne : tige vers le haut, barre en bas de son bloc
+              y2_stem_top = y0
+              y2_stem_bot = y0 + (H - BAR)
+              y2_bar_bot = y0 + H
+              # T1 : barre en haut de son bloc, tige vers le bas
+              y1_bar_top = y2_bar_bot + GAP
+              y1_bar_bot = y1_bar_top + BAR
+              y1_stem_bot = y1_bar_top + H
               comp = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-              comp.alpha_composite(flipped, (0, dy))
-              comp.alpha_composite(t1, (0, 0))
+              d = ImageDraw.Draw(comp)
+              d.rectangle([cx - W // 2, y2_stem_top, cx + W // 2, y2_stem_bot], fill=BLUE)          # tige T2
+              d.rectangle([cx - W // 2, y2_stem_bot, cx + W // 2, y2_bar_bot], fill=BLUE)          # barre T2
+              d.rectangle([cx - W // 2, y1_bar_top, cx + W // 2, y1_bar_bot], fill=BLUE)           # barre T1
+              d.rectangle([cx - W // 2, y1_bar_bot, cx + W // 2, y1_stem_bot], fill=BLUE)         # tige T1
               comp = comp.rotate(-45, resample=Image.BICUBIC)  # incliner 45deg vers la droite
               bbox = comp.getbbox()
               return comp.crop(bbox)
