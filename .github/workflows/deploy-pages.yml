@@ -21,43 +21,49 @@ jobs:
         run: |
           pip install pillow
           python - <<'PYEOF'
-          from PIL import Image, ImageDraw, ImageFont, ImageOps
-          import glob, os
+          from PIL import Image, ImageDraw, ImageOps
 
-          CANDIDATES = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"] + glob.glob("/usr/share/fonts/**/*.ttf", recursive=True)
-          FONT = next((p for p in CANDIDATES if os.path.exists(p)), None)
-          print("Police utilisee :", FONT)
+          BLUE = (37, 99, 200)  # bleu
+          WHITE = (255, 255, 255)
+
+          # Un T majuscule : barre en haut + tige en dessous
+          # T2 = T retourne (miroir) place juste au-dessus de la barre de T1
+          # puis le tout est incline de 45 degres vers la droite, sur fond blanc
+
+          def emblem():
+              S = 2000
+              W, H, BAR, STEM, GAP = 760, 950, 165, 165, 55
+              x0 = (S - W) // 2
+              y0 = (S - H) // 2
+              t1 = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+              d = ImageDraw.Draw(t1)
+              d.rectangle([x0, y0, x0 + W, y0 + BAR], fill=BLUE)
+              d.rectangle([x0 + (W - STEM) // 2, y0 + BAR, x0 + (W + STEM) // 2, y0 + H], fill=BLUE)
+              flipped = ImageOps.flip(t1)
+              # la barre du T retourne est en bas de l'image ; la remonter pour qu'elle
+              # soit juste au-dessus de la barre de T1 avec un petit espace
+              dy = 2 * y0 - GAP - S
+              comp = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+              comp.alpha_composite(flipped, (0, dy))
+              comp.alpha_composite(t1, (0, 0))
+              comp = comp.rotate(-45, resample=Image.BICUBIC)  # incliner 45deg vers la droite
+              bbox = comp.getbbox()
+              return comp.crop(bbox)
+
+          EMB = emblem()
 
           def make_icon(size, path, maskable=False):
-              img = Image.new("RGB", (size, size))
-              d = ImageDraw.Draw(img)
-              for y in range(size):
-                  f = y / size
-                  d.line([(0, y), (size, y)], fill=(int(30 + 25 * f), int(80 + 20 * f), int(150 + 40 * f)))
-              fs = int(size * (0.28 if maskable else 0.42))
-              font = ImageFont.truetype(FONT, fs) if FONT else ImageFont.load_default()
-              canvas = size * 2
-              timg = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-              td = ImageDraw.Draw(timg)
-              bbox = td.textbbox((0, 0), "2T", font=font)
-              w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
-              pos = ((canvas - w) // 2 - bbox[0], (canvas - h) // 2 - bbox[1])
-              td.text(pos, "2T", font=font, fill=(255, 255, 255, 255))
-              ghost = ImageOps.flip(timg)
-              r, g, b, a = ghost.split()
-              a = a.point(lambda p: int(p * 0.3))
-              ghost = Image.merge("RGBA", (r, g, b, a))
-              comp = timg.copy()
-              comp.alpha_composite(ghost, (0, int(h * (0.15 if maskable else 0.35))))
-              comp = comp.rotate(-45, resample=Image.BICUBIC)
-              comp = comp.crop((size // 2, size // 2, size // 2 + size, size // 2 + size))
-              img.paste(comp, (0, 0), comp)
+              margin = int(size * (0.30 if maskable else 0.12))
+              max_dim = size - 2 * margin
+              scale = min(max_dim / EMB.width, max_dim / EMB.height)
+              nw, nh = int(EMB.width * scale), int(EMB.height * scale)
+              comp = EMB.resize((nw, nh), Image.LANCZOS)
+              img = Image.new("RGB", (size, size), WHITE)
+              img.paste(comp, ((size - nw) // 2, (size - nh) // 2), comp)
               img.save(path, "PNG")
-              # Statistiques de verification
               px = img.load()
-              white = sum(1 for x in range(0, size, 4) for y in range(0, size, 4) if px[x, y][0] > 200 and px[x, y][1] > 200)
-              total = (size // 4) ** 2
-              print(path, "-> pixels blancs echantillonnes :", white, "/", total)
+              blue = sum(1 for x in range(0, size, 4) for y in range(0, size, 4) if px[x, y][2] > 140 and px[x, y][0] < 110)
+              print(path, "-> pixels bleus echantillonnes :", blue)
 
           make_icon(512, "static/icons/icon-512.png")
           make_icon(192, "static/icons/icon-192.png")
