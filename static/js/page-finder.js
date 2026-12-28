@@ -5,6 +5,9 @@
 
   boot("finder", function (main) {
     main.appendChild(h("h1", { text: "🎯 Trouver un jeu" }));
+    main.appendChild(h("p", { class: "muted small" }, "Informations de jeux fournies par ",
+      h("a", { href: "https://boardgamegeek.com", text: "BoardGameGeek", target: "_blank", rel: "noopener" }),
+      " — Powered by BGG."));
     const s = state();
 
     const fPlayers = h("input", { id: "f-players", type: "number", min: "1", max: "20", placeholder: "Nombre de joueurs" });

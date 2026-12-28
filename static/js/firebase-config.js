@@ -13,4 +13,4 @@ window.TTT_FIREBASE = {
    requetes a BoardGameGeek avec ton token BGG garde secret (voir WORKER_SETUP.md).
    Exemple : "https://bgg-ttt-x7k2.ton-compte.workers.dev". Tant que c'est vide,
    la recherche BGG retombe sur le serveur local (server.py). */
-window.TTT_BGG_PROXY_URL = "";
+window.TTT_BGG_PROXY_URL = "https://bgg-ttt-x7k2.paulleseul.workers.dev";

@@ -12,6 +12,10 @@
       return;
     }
 
+    main.appendChild(h("p", { class: "muted small" }, "Données du jeu fournies par ",
+      h("a", { href: "https://boardgamegeek.com", text: "BoardGameGeek", target: "_blank", rel: "noopener" }),
+      " — Powered by BGG."));
+
     const favBtn = h("button", {
       class: "fav-star", text: g.favorite ? "⭐" : "☆", title: g.favorite ? "Retirer des favoris" : "Mettre en favori",
       onclick: function () {
