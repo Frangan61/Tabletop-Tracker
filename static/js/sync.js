@@ -15,7 +15,7 @@
   function conf() {
     var c = root.TTT_FIREBASE;
     if (!c || !c.projectId || !c.apiKey) return null;
-    return { base: "https://firestore.googleapis.com/v1/projects/" + c.projectId + "/databases/(default)/documents", apiKey: c.apiKey };
+    return { base: "https://firestore.googleapis.com/v1/projects/" + c.projectId + "/databases/(default)/documents", projectId: c.projectId, apiKey: c.apiKey };
   }
   function configured() { return !!conf(); }
   function requireConfig() { if (!conf()) throw new Error("Service de synchronisation non configuré (voir FIREBASE_SETUP.md)."); }
@@ -131,7 +131,7 @@
     }
     return body;
   }
-  function docPath(c, gkey, coll, id) { return c.base + "/groups/" + gkey + "/" + coll + "/" + id; }
+  function docPath(c, gkey, coll, id) { return "projects/" + c.projectId + "/databases/(default)/documents/groups/" + gkey + "/" + coll + "/" + id; }
   async function commit(c, writes) {
     for (var i = 0; i < writes.length; i += 400) {
       var chunk = writes.slice(i, i + 400);
@@ -332,7 +332,7 @@
     var code = genCode();
     var g = { code: code, gkey: gkeyOf(code), name: String(name || "Mon groupe").trim().slice(0, 60) || "Mon groupe",
       joinedAt: new Date().toISOString(), lastSync: 0, known: [] };
-    await commit(c, [{ update: { name: c.base + "/groups/" + g.gkey + "/meta/info",
+    await commit(c, [{ update: { name: "projects/" + c.projectId + "/databases/(default)/documents/groups/" + g.gkey + "/meta/info",
       fields: fsFields({ name: g.name, createdAt: g.joinedAt, app: "TableTopTracker" }) } }]);
     saveGroup(g);
     return formatCode(code);
