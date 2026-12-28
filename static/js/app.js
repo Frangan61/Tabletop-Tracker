@@ -269,10 +269,12 @@
       new MutationObserver(function () { wrapTables(); }).observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) {}
     checkUpdate();
-    try { if (root.TTT.sync && root.TTT.sync.autoSync) root.TTT.sync.autoSync(page); } catch (e) {}
+    // v1.2.1 : plus de lecture automatique en ligne a l'ouverture/navigation.
+    // La reception se fait uniquement via le bouton « Synchroniser maintenant »
+    // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.2.0";
+  const APP_VERSION = "1.2.1";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })

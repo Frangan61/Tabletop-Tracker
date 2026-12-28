@@ -11,7 +11,7 @@ BGG (poids 1–5)** du jeu joué.
 ## ☁️ Synchronisation de groupe (optionnelle)
 
 Partagez un **code de groupe** entre amis : les parties enregistrées par chacun
-apparaissent automatiquement chez tous (mode direct, sans validation). Sans le
+apparaissent chez tous (mode direct, sans validation). L'envoi est automatique ; la réception se fait en appuyant sur « Synchroniser maintenant » dans Paramètres → Groupe (pas de lecture en ligne à l'ouverture, pour économiser le quota gratuit). Sans le
 code, personne ne peut voir les données d'un groupe ; chacun peut créer son
 propre groupe pour son propre cercle d'amis. Tu peux avoir plusieurs groupes
 (un par cercle) et changer de groupe actif dans Paramètres : les parties et stats

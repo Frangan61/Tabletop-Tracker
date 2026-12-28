@@ -198,11 +198,11 @@
         }
         const groups = sync.listGroups();
         if (groups.length === 0) {
-          panel.appendChild(h("p", { class: "muted small", text: "Crée un groupe et partage son code à tes amis : chacun verra automatiquement les parties des autres. Sans le code, personne ne peut voir vos données, et chacun peut créer son propre groupe pour son propre cercle." }));
+          panel.appendChild(h("p", { class: "muted small", text: "Crée un groupe et partage son code à tes amis : chacun appuie sur « Synchroniser maintenant » pour recevoir les parties des autres (l'envoi est automatique). Sans le code, personne ne peut voir vos données, et chacun peut créer son propre groupe pour son propre cercle." }));
           panel.appendChild(joinUI());
           return;
         }
-        panel.appendChild(h("p", { class: "muted small", text: "Tes parties et stats affichées correspondent au groupe ACTIF (marqué ci-dessous). Un groupe par cercle d'amis, et tu peux passer de l'un à l'autre quand tu veux." }));
+        panel.appendChild(h("p", { class: "muted small", text: "Tes parties et stats affichées correspondent au groupe ACTIF (marqué ci-dessous). Un groupe par cercle d'amis, et tu peux passer de l'un à l'autre quand tu veux. Réception manuelle : appuie sur « Synchroniser maintenant » pour recevoir les parties des autres (l'envoi de tes propres parties est automatique)." }));
         groups.forEach(function (grp) {
           const isActive = !!sync.getGroup() && sync.getGroup().gkey === grp.gkey;
           const box = h("div", { style: "border:1px solid var(--border,#ccc);border-radius:8px;padding:8px;margin:6px 0" });
@@ -211,7 +211,7 @@
             h("span", { class: "muted", text: (isActive ? "  ·  actif ✅" : "") + "  ·  code " + sync.formatCode(grp.code) }));
           box.appendChild(line);
           if (isActive) {
-            box.appendChild(h("p", { class: "muted small", style: "margin:2px 0", text: grp.lastSync ? "Dernière synchro : " + new Date(grp.lastSync).toLocaleString("fr-FR") : "Pas encore synchronisé — ça se fera tout seul à la prochaine ouverture de l'app." }));
+            box.appendChild(h("p", { class: "muted small", style: "margin:2px 0", text: grp.lastSync ? "Dernière synchro : " + new Date(grp.lastSync).toLocaleString("fr-FR") : "Pas encore synchronisé — appuie sur « Synchroniser maintenant » pour recevoir les parties du groupe." }));
           }
           const row = h("div", { class: "btn-row" });
           if (isActive) {

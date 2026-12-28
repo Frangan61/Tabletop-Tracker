@@ -420,22 +420,10 @@
     saveGroup({ code: code, gkey: gkey, name: o.name || "Groupe", joinedAt: new Date().toISOString(), lastSync: 0, known: [] });
     return o.name || "Groupe";
   }
-  function autoSync(page) {
-    try {
-      var c = conf();
-      var g = getGroup();
-      if (!c || !g) return;
-      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-      if (g.lastSync && Date.now() - g.lastSync < 120000) return;
-      var store = root.TTT && root.TTT.store;
-      if (!store) return;
-      syncNow(store.load()).then(function (r) {
-        if (r && r.ok !== false && r.addedMatches > 0 && page === "index") {
-          location.replace("index.html?msg=" + encodeURIComponent(r.addedMatches + " nouvelle(s) partie(s) reçue(s) du groupe ☁️"));
-        }
-      }).catch(function () {});
-    } catch (e) {}
-  }
+  // v1.2.1 : la synchro automatique est desactivee (economie de lectures Firestore).
+  // La reception des parties se fait uniquement via le bouton « Synchroniser maintenant ».
+  function autoSync(page) { return; }
+
   var api = {
     configured: configured, getGroup: getGroup, createGroup: createGroup, joinGroup: joinGroup,
     leaveGroup: leaveGroup, listGroups: listGroups, setActive: setActive,
