@@ -269,9 +269,10 @@
       new MutationObserver(function () { wrapTables(); }).observe(document.documentElement, { childList: true, subtree: true });
     } catch (e) {}
     checkUpdate();
+    try { if (root.TTT.sync && root.TTT.sync.autoSync) root.TTT.sync.autoSync(page); } catch (e) {}
   }
 
-  const APP_VERSION = "1.0.12";
+  const APP_VERSION = "1.1.0";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })

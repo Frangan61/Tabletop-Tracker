@@ -8,6 +8,16 @@ BGG (poids 1–5)** du jeu joué.
 - Zéro dépendance lourde : Python 3 (stdlib uniquement) + navigateur + (optionnel) Git
 - Recherche de jeux via l'API BoardGameGeek (optionnelle, avec repli en saisie manuelle)
 
+## ☁️ Synchronisation de groupe (optionnelle)
+
+Partagez un **code de groupe** entre amis : les parties enregistrées par chacun
+apparaissent automatiquement chez tous (mode direct, sans validation). Sans le
+code, personne ne peut voir les données d'un groupe ; chacun peut créer son
+propre groupe pour son propre cercle d'amis. Configuration Firebase **une seule
+fois** (gratuit, sans carte bancaire, jamais en pause) : voir
+[FIREBASE_SETUP.md](FIREBASE_SETUP.md). Tant qu'elle n'est pas faite, l'appli
+reste 100 % locale comme avant.
+
 ## 🚀 Lancement rapide
 
 Ouvrir un terminal dans le dossier du projet, puis selon votre système :

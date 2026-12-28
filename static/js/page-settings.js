@@ -161,6 +161,71 @@
       }))
     ));
 
+    // Panneau Groupe : synchronisation automatique entre amis (Firestore, optionnelle)
+    (function () {
+      const panel = h("div", { class: "panel" });
+      function renderPanel() {
+        while (panel.firstChild) panel.removeChild(panel.firstChild);
+        panel.appendChild(h("h2", { style: "margin-top:0", text: "☁️ Groupe — partage automatique" }));
+        const sync = TTT.sync;
+        if (!sync || !sync.configured()) {
+          panel.appendChild(h("p", { class: "muted small", text: "Synchronisation entre amis à venir : le service en ligne doit d'abord être configuré (une seule fois — voir FIREBASE_SETUP.md dans le dépôt). En attendant, tes données restent 100 % locales." }));
+          return;
+        }
+        const grp = sync.getGroup();
+        if (!grp) {
+          panel.appendChild(h("p", { class: "muted small", text: "Crée un groupe et partage son code à tes amis : chacun verra automatiquement les parties des autres. Sans le code, personne ne peut voir vos données, et chacun peut créer son propre groupe pour son propre cercle." }));
+          const codeIn = h("input", { type: "text", placeholder: "Code du groupe (ex : K7M2-P9XQ)", style: "text-transform:uppercase" });
+          const btnJoin = h("button", { text: "Rejoindre un groupe", onclick: async function () {
+            btnJoin.disabled = true;
+            try {
+              const nm = await sync.joinGroup(codeIn.value);
+              location.href = "settings.html?msg=" + encodeURIComponent("Groupe « " + nm + " » rejoint — la synchronisation est active !");
+            } catch (e) { alert("Impossible de rejoindre : " + e.message); btnJoin.disabled = false; }
+          } });
+          const btnCreate = h("button", { class: "secondary", text: "➕ Créer un nouveau groupe", onclick: async function () {
+            const nom = prompt("Nom du groupe (ex : Les copains du jeudi) :", "Mon groupe");
+            if (!nom) return;
+            btnCreate.disabled = true;
+            try {
+              const code = await sync.createGroup(nom);
+              TTT.dom.shareDialog("Groupe « " + nom + " » créé !", "Code du groupe : " + code + " — Envoie ce code à tes amis ; chacun le tapera ici (Paramètres → Groupe → Rejoindre).");
+              renderPanel();
+            } catch (e) { alert("Création impossible : " + e.message); btnCreate.disabled = false; }
+          } });
+          panel.appendChild(codeIn);
+          panel.appendChild(h("div", { class: "btn-row" }, btnJoin, btnCreate));
+          return;
+        }
+        panel.appendChild(h("p", null,
+          h("b", { text: "Groupe : " + grp.name }),
+          h("span", { class: "muted", text: "  ·  code " + sync.formatCode(grp.code) })));
+        panel.appendChild(h("p", { class: "muted small", text: grp.lastSync ? "Dernière synchro : " + new Date(grp.lastSync).toLocaleString("fr-FR") : "Pas encore synchronisé — ça se fera tout seul à la prochaine ouverture de l'app." }));
+        const btnSync = h("button", { text: "🔄 Synchroniser maintenant", onclick: async function () {
+          btnSync.disabled = true; btnSync.textContent = "⏳ Synchronisation…";
+          try {
+            const r = await sync.syncNow(state());
+            const parts = [];
+            if (r.ok === false) parts.push(r.reason);
+            else parts.push("✅ " + r.addedMatches + " partie(s) reçue(s), " + r.addedPlayers + " joueur(s), " + r.addedGames + " jeu(x), " + r.pushed + " élément(s) envoyé(s), " + r.removedMatches + " suppression(s) propagée(s).");
+            alert(parts.join(" "));
+            renderPanel();
+          } catch (e) { alert("Synchro impossible : " + e.message); btnSync.disabled = false; btnSync.textContent = "🔄 Synchroniser maintenant"; }
+        } });
+        const btnCopy = h("button", { class: "secondary", text: "📋 Copier le code", onclick: async function () {
+          try { await navigator.clipboard.writeText(sync.formatCode(grp.code)); btnCopy.textContent = "✅ Copié !"; } catch (e) { prompt("Code du groupe :", sync.formatCode(grp.code)); }
+        } });
+        const btnLeave = h("button", { class: "danger", text: "Quitter le groupe", onclick: function () {
+          if (!confirm("Quitter le groupe « " + grp.name + " » ? Tes données restent sur ton appareil ; tu ne recevras plus les parties des autres.")) return;
+          sync.leaveGroup();
+          location.reload();
+        } });
+        panel.appendChild(h("div", { class: "btn-row" }, btnSync, btnCopy, btnLeave));
+      }
+      renderPanel();
+      main.appendChild(panel);
+    })();
+
     // Reset des scores globaux (toutes les parties), protégé par mot de passe (hash SHA-256 côté client)
     const RESET_PASSWORD_SHA256 = "47640e5f52b61369ed665d52e51fcd0d0577385d0d531b8eb91018ecb947df5d";
     main.appendChild(h("div", { class: "panel", style: "border-color: var(--danger)" },

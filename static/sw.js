@@ -5,7 +5,7 @@
    - /api/* (proxy BGG) : réseau uniquement, jamais en cache. */
 "use strict";
 
-const CACHE = "ttt-v25";
+const CACHE = "ttt-v26";
 const SHELL = [
   "./",
   "index.html",
@@ -27,6 +27,8 @@ const SHELL = [
   "js/bgg.js",
   "js/share.js",
   "js/tournament.js",
+  "js/firebase-config.js",
+  "js/sync.js",
   "js/app.js",
   "js/page-index.js",
   "js/page-players.js",
