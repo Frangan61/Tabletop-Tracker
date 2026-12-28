@@ -5,6 +5,14 @@
   // avec le proxy du serveur local (/api/bgg/...) en solution de secours.
 
   const BGG = "https://boardgamegeek.com/xmlapi2";
+  // v1.2.2 : relais Cloudflare Worker optionnel (voir WORKER_SETUP.md). Le relais
+  // ajoute le token BGG cote serveur et autorise les appels depuis le navigateur.
+  const PROXY = String(root.TTT_BGG_PROXY_URL || "").replace(/\/+$/, "");
+  async function bggGet(path, params, attempts) {
+    const qs = new URLSearchParams(params).toString();
+    const url = PROXY ? PROXY + "/" + path + "?" + qs : BGG + "/" + path + "?" + qs;
+    return await bggFetch(url, attempts);
+  }
 
   async function tryProxy(path, params) {
     const r = await fetch("/api/bgg/" + path + "?" + new URLSearchParams(params));
@@ -23,7 +31,7 @@
   }
 
   async function searchDirect(query) {
-    const xml = await bggFetch(BGG + "/search?query=" + encodeURIComponent(query) + "&type=boardgame", 2);
+    const xml = await bggGet("search", { query: query, type: "boardgame" }, 2);
     return Array.prototype.slice.call(xml.querySelectorAll("item"), 0, 30).map(function (it) {
       const n = it.querySelector("name");
       const y = it.querySelector("yearpublished");
@@ -36,7 +44,7 @@
   }
 
   async function thingDirect(id) {
-    const xml = await bggFetch(BGG + "/thing?id=" + encodeURIComponent(id) + "&stats=1", 4);
+    const xml = await bggGet("thing", { id: id, stats: 1 }, 4);
     const item = xml.querySelector("item");
     if (!item) throw new Error("reponse BGG inattendue");
     let primary = null;

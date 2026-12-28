@@ -17,7 +17,7 @@ propre groupe pour son propre cercle d'amis. Tu peux avoir plusieurs groupes
 (un par cercle) et changer de groupe actif dans Paramètres : les parties et stats
 affichées sont celles du groupe actif, et rien ne se mélange entre les groupes. Configuration Firebase **une seule
 fois** (gratuit, sans carte bancaire, jamais en pause) : voir
-[FIREBASE_SETUP.md](FIREBASE_SETUP.md). Tant qu'elle n'est pas faite, l'appli
+[FIREBASE_SETUP.md](FIREBASE_SETUP.md). Pour que la recherche BGG fonctionne dans l'appli en ligne (et pas seulement via `server.py`), mets en place une fois le mini-relais gratuit décrit dans [WORKER_SETUP.md](WORKER_SETUP.md). Tant qu'elle n'est pas faite, l'appli
 reste 100 % locale comme avant.
 
 ## 🚀 Lancement rapide

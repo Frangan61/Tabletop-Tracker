@@ -8,3 +8,9 @@ window.TTT_FIREBASE = {
   projectId: "tabletoptracker-279f9",
   apiKey: "AIzaSyDR8tnfxW-oCeULTZBlyqRhBhmssDqOfg"
 };
+
+/* Relais BGG (v1.2.2, optionnel) : URL de ton Cloudflare Worker qui transmet les
+   requetes a BoardGameGeek avec ton token BGG garde secret (voir WORKER_SETUP.md).
+   Exemple : "https://bgg-ttt-x7k2.ton-compte.workers.dev". Tant que c'est vide,
+   la recherche BGG retombe sur le serveur local (server.py). */
+window.TTT_BGG_PROXY_URL = "";
