@@ -7,10 +7,13 @@
   const BGG = "https://boardgamegeek.com/xmlapi2";
   // v1.2.2 : relais Cloudflare Worker optionnel (voir WORKER_SETUP.md). Le relais
   // ajoute le token BGG cote serveur et autorise les appels depuis le navigateur.
-  const PROXY = String(root.TTT_BGG_PROXY_URL || "").replace(/\/+$/, "");
+  // v1.2.6 : URL lue AU MOMENT de la requete (pas au chargement), car ce fichier
+  // peut se charger avant firebase-config.js qui definit TTT_BGG_PROXY_URL.
+  function proxyUrl() { return String(root.TTT_BGG_PROXY_URL || "").replace(/\/+$/, ""); }
   async function bggGet(path, params, attempts) {
     const qs = new URLSearchParams(params).toString();
-    const url = PROXY ? PROXY + "/" + path + "?" + qs : BGG + "/" + path + "?" + qs;
+    const P = proxyUrl();
+    const url = P ? P + "/" + path + "?" + qs : BGG + "/" + path + "?" + qs;
     return await bggFetch(url, attempts);
   }
 
