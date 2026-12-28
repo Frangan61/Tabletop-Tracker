@@ -5,6 +5,6 @@
    NB : cette cle API "Web" est publique par conception (elle n'est pas secrete) ;
    la protection des donnees vient des regles Firestore + du code de groupe. */
 window.TTT_FIREBASE = {
-  projectId: "",
-  apiKey: ""
+  projectId: "tabletoptracker-279f9",
+  apiKey: "AIzaSyDR8tnfxW-oCeULTZBlyqRhBhmssDqOfg"
 };
