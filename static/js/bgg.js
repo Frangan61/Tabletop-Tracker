@@ -33,8 +33,11 @@
     throw new Error("file d'attente BGG saturee");
   }
 
-  async function searchDirect(query) {
-    const xml = await bggGet("search", { query: query, type: "boardgame" }, 2);
+  async function searchDirect(query, exact) {
+    // v1.2.8 : exact=true ajoute le parametre exact=1 de BGG (nom complet uniquement)
+    const params = { query: query, type: "boardgame" };
+    if (exact) params.exact = "1";
+    const xml = await bggGet("search", params, 2);
     return Array.prototype.slice.call(xml.querySelectorAll("item"), 0, 30).map(function (it) {
       const n = it.querySelector("name");
       const y = it.querySelector("yearpublished");
@@ -97,8 +100,21 @@
     };
   }
 
-  async function search(query) {
-    try { return await searchDirect(query); }
+  // v1.2.8 : en recherche large, remonte en tete de liste les jeux dont le nom
+  // COMMENCE par le texte recherche (ex : "Sea" -> Sea Salt & Paper avant les autres).
+  function sortByStart(items, query) {
+    const q = String(query || "").toLowerCase();
+    return items.slice().sort(function (a, b) {
+      const as = String(a.name || "").toLowerCase().indexOf(q) === 0 ? 0 : 1;
+      const bs = String(b.name || "").toLowerCase().indexOf(q) === 0 ? 0 : 1;
+      return as - bs;
+    });
+  }
+  async function search(query, exact) {
+    try {
+      const items = await searchDirect(query, exact);
+      return exact ? items : sortByStart(items, query);
+    }
     catch (e) { try { return await tryProxy("search", { q: query }); } catch (e2) { throw new Error("Recherche BGG indisponible (" + e.message + ")"); } }
   }
 
