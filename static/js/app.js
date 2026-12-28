@@ -274,7 +274,7 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.2.3";
+  const APP_VERSION = "1.2.4";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -320,6 +320,7 @@
   }
 
   root.TTT = root.TTT || {};
+  root.TTT.APP_VERSION = APP_VERSION;
   root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, autocomplete, filterItems, normText };
   let deferredInstall = null;
   root.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; });
