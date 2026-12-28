@@ -11,6 +11,7 @@
 (function (root) {
   "use strict";
   var LS_KEY = "TTT:group:v1";
+  var LS_MULTI = "TTT:groups:v1";
   var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   function conf() {
     var c = root.TTT_FIREBASE;
@@ -24,9 +25,71 @@
     if (root.__tttMockStorage) return root.__tttMockStorage;
     throw new Error("localStorage indisponible");
   }
-  function getGroup() { try { var raw = storage().getItem(LS_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
-  function saveGroup(g) { try { storage().setItem(LS_KEY, JSON.stringify(g)); } catch (e) {} }
-  function leaveGroup() { try { storage().removeItem(LS_KEY); } catch (e) {} }
+  // --- Registre multi-groupes (v1.2.0) ---
+  // LS_MULTI contient { active: <gkey|null>, groups: [{code,gkey,name,joinedAt,lastSync,known[]}] }.
+  // L'ancien LS_KEY (un seul groupe) est migre automatiquement a la premiere lecture.
+  function regDefault() { return { active: null, groups: [] }; }
+  function loadReg() {
+    try {
+      var raw = storage().getItem(LS_MULTI);
+      if (raw) { var r = JSON.parse(raw); if (r && Array.isArray(r.groups)) return r; }
+    } catch (e) {}
+    var reg = regDefault();
+    try {
+      var old = storage().getItem(LS_KEY);
+      if (old) { var g = JSON.parse(old); if (g && g.gkey) { reg.groups.push(g); reg.active = g.gkey; } }
+    } catch (e) {}
+    return reg;
+  }
+  function saveReg(reg) { try { storage().setItem(LS_MULTI, JSON.stringify(reg)); } catch (e) {} }
+  function listGroups() { return loadReg().groups.slice(); }
+  function getGroup() {
+    var reg = loadReg();
+    if (!reg.active) return null;
+    for (var i = 0; i < reg.groups.length; i++) if (reg.groups[i].gkey === reg.active) return reg.groups[i];
+    return null;
+  }
+  function setActive(gkey) {
+    var reg = loadReg();
+    var found = null;
+    for (var i = 0; i < reg.groups.length; i++) if (reg.groups[i].gkey === gkey) found = reg.groups[i];
+    reg.active = found ? gkey : null;
+    saveReg(reg);
+    return found ? found.name : null;
+  }
+  function removeGroup(gkey) {
+    var reg = loadReg();
+    reg.groups = reg.groups.filter(function (x) { return x.gkey !== gkey; });
+    if (reg.active === gkey) reg.active = reg.groups.length ? reg.groups[0].gkey : null;
+    saveReg(reg);
+    return reg.active;
+  }
+  function leaveGroup() { var g = getGroup(); if (g) removeGroup(g.gkey); }
+  // Upsert : le groupe enregistre devient le groupe ACTIF (intuitif a la creation/rejoignement).
+  // Les mises a jour internes (lastSync, known) concernent toujours le groupe actif, donc sans effet de bord.
+  function upsertGroup(g) {
+    var reg = loadReg();
+    var idx = -1;
+    for (var i = 0; i < reg.groups.length; i++) if (reg.groups[i].gkey === g.gkey) idx = i;
+    if (idx >= 0) reg.groups[idx] = g; else reg.groups.push(g);
+    reg.active = g.gkey;
+    saveReg(reg);
+  }
+  function saveGroup(g) { upsertGroup(g); }
+  function storeKeySuffix() { var g = getGroup(); return g ? g.gkey : ""; }
+  // Adoption : le PREMIER groupe jamais rejoint recupere une copie des donnees
+  // locales existantes (ttt:v1 -> ttt:v1:g:<gkey>). L'original est conserve.
+  function adoptLocal(g) {
+    try {
+      var st = storage();
+      var dsKey = "ttt:v1:g:" + g.gkey;
+      if (st.getItem(dsKey)) return;
+      if (loadReg().groups.length > 0) return;
+      var raw = st.getItem("ttt:v1");
+      if (!raw) return;
+      st.setItem(dsKey, raw);
+    } catch (e) {}
+  }
   function knownAdd(g, id) {
     if (!g || !id) return;
     if (!Array.isArray(g.known)) g.known = [];
@@ -334,6 +397,7 @@
       joinedAt: new Date().toISOString(), lastSync: 0, known: [] };
     await commit(c, [{ update: { name: "projects/" + c.projectId + "/databases/(default)/documents/groups/" + g.gkey + "/meta/info",
       fields: fsFields({ name: g.name, createdAt: g.joinedAt, app: "TableTopTracker" }) } }]);
+    adoptLocal(g);
     saveGroup(g);
     return formatCode(code);
   }
@@ -352,6 +416,7 @@
     }
     var o = {}; var fl = meta.fields || {};
     for (var k in fl) o[k] = fromFS(fl[k]);
+    adoptLocal({ gkey: gkey });
     saveGroup({ code: code, gkey: gkey, name: o.name || "Groupe", joinedAt: new Date().toISOString(), lastSync: 0, known: [] });
     return o.name || "Groupe";
   }
@@ -373,7 +438,8 @@
   }
   var api = {
     configured: configured, getGroup: getGroup, createGroup: createGroup, joinGroup: joinGroup,
-    leaveGroup: leaveGroup, syncNow: syncNow, autoSync: autoSync,
+    leaveGroup: leaveGroup, listGroups: listGroups, setActive: setActive,
+    removeGroup: removeGroup, storeKeySuffix: storeKeySuffix, syncNow: syncNow, autoSync: autoSync,
     normalizeCode: normalizeCode, formatCode: formatCode, gkeyOf: gkeyOf, genCode: genCode,
     sha256hex: sha256hex, toFS: toFS, fromFS: fromFS, matchDoc: matchDoc, gameDoc: gameDoc,
     mergeRemote: mergeRemote, pullCollection: pullCollection, docPath: docPath

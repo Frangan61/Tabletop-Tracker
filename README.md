@@ -13,7 +13,9 @@ BGG (poids 1–5)** du jeu joué.
 Partagez un **code de groupe** entre amis : les parties enregistrées par chacun
 apparaissent automatiquement chez tous (mode direct, sans validation). Sans le
 code, personne ne peut voir les données d'un groupe ; chacun peut créer son
-propre groupe pour son propre cercle d'amis. Configuration Firebase **une seule
+propre groupe pour son propre cercle d'amis. Tu peux avoir plusieurs groupes
+(un par cercle) et changer de groupe actif dans Paramètres : les parties et stats
+affichées sont celles du groupe actif, et rien ne se mélange entre les groupes. Configuration Firebase **une seule
 fois** (gratuit, sans carte bancaire, jamais en pause) : voir
 [FIREBASE_SETUP.md](FIREBASE_SETUP.md). Tant qu'elle n'est pas faite, l'appli
 reste 100 % locale comme avant.

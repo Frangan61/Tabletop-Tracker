@@ -3,6 +3,20 @@
 
   const KEY = "ttt:v1";
 
+  // Cle de donnees du groupe actif (mode multi-groupes, v1.2.0) : quand un groupe
+  // de synchronisation est actif, l'appli lit/ecrit son propre espace isole, afin
+  // que les parties et stats affichees soient celles du groupe actif uniquement.
+  function activeKey() {
+    try {
+      const sync = root.TTT && root.TTT.sync;
+      if (sync && sync.storeKeySuffix) {
+        const sfx = sync.storeKeySuffix();
+        if (sfx) return KEY + ":g:" + sfx;
+      }
+    } catch (e) {}
+    return KEY;
+  }
+
   function defaultState() {
     return {
       version: 1,
@@ -51,7 +65,7 @@
 
   function load() {
     try {
-      const raw = storage().getItem(KEY);
+      const raw = storage().getItem(activeKey());
       if (!raw) {
         // Première ouverture : pré-charge la liste des 50 jeux populaires
         const st = defaultState();
@@ -75,7 +89,7 @@
   }
 
   function save(state) {
-    storage().setItem(KEY, JSON.stringify(state));
+    storage().setItem(activeKey(), JSON.stringify(state));
     return state;
   }
 

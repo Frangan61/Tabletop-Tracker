@@ -272,7 +272,7 @@
     try { if (root.TTT.sync && root.TTT.sync.autoSync) root.TTT.sync.autoSync(page); } catch (e) {}
   }
 
-  const APP_VERSION = "1.1.0";
+  const APP_VERSION = "1.2.0";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
