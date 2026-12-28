@@ -72,6 +72,8 @@
       if (bests.length) best = Math.max.apply(null, bests);
     }
     const text = function (sel) { const el = item.querySelector(sel); return el ? (el.textContent || "").trim() || null : null; };
+    // v1.2.7 : annee/joueurs/duree sont des attributs value= dans le XML BGG, pas du texte
+    const val = function (sel) { const el = item.querySelector(sel); if (!el) return null; return el.getAttribute("value") || (el.textContent || "").trim() || null; };
     const vals = function (sel) {
       const els = item.querySelectorAll(sel); const out = [];
       for (let i = 0; i < els.length; i++) { const v = els[i].getAttribute("value"); if (v) out.push(v); }
@@ -80,14 +82,14 @@
     return {
       id: item.getAttribute("id"),
       name: primary ? primary.getAttribute("value") : ((names[0] && names[0].getAttribute("value")) || "Sans nom"),
-      year: text("yearpublished"),
+      year: val("yearpublished"),
       complexity: weight,
-      minPlayers: text("minplayers"),
-      maxPlayers: text("maxplayers"),
+      minPlayers: val("minplayers"),
+      maxPlayers: val("maxplayers"),
       bestPlayers: best,
-      playingtime: text("playingtime"),
-      minplaytime: text("minplaytime"),
-      maxplaytime: text("maxplaytime"),
+      playingtime: val("playingtime"),
+      minplaytime: val("minplaytime"),
+      maxplaytime: val("maxplaytime"),
       categories: vals("boardgamecategory"),
       mechanics: vals("boardgamemechanic"),
       image: text("image"),
