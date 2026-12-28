@@ -275,7 +275,7 @@
       h("img", { src: "https://boardgamegeek.com/favicon.ico", alt: "BGG", style: "height:16px;vertical-align:-3px;margin-right:4px", onerror: function (e) { e.target.remove(); } }),
       h("a", { href: "https://boardgamegeek.com", text: "BoardGameGeek", target: "_blank", rel: "noopener" }),
       h("span", { text: " — Powered by BGG. Infos de jeux via l'API XML de BoardGameGeek." })));
-    const vLine = h("p", { class: "muted small", style: "text-align:center;margin:4px 0", text: "TableTop Tracker" + (root.TTT.APP_VERSION ? " v" + root.TTT.APP_VERSION : "") });
+    const vLine = h("p", { class: "muted small", style: "text-align:center;margin:4px 0", text: "TableTop Tracker" + ((typeof TTT !== "undefined" && TTT.APP_VERSION) ? " v" + TTT.APP_VERSION : "") });
     main.appendChild(vLine);
     fetch("version.json", { cache: "no-store" })
       .then(function (r) { return r.ok ? r.json() : null; })
