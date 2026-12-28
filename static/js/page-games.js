@@ -17,12 +17,15 @@
     // v1.2.8 : case "nom exact" — restreint la recherche BGG aux jeux dont le nom
     // est exactement le texte saisi (utile pour les noms tres courants).
     const fExact = h("input", { id: "bggexact", type: "checkbox" });
+    // v1.2.9 : case « Extensions uniquement » — recherche les extensions BGG
+    const fExp = h("input", { id: "bggexp", type: "checkbox" });
     const results = h("div", { class: "bgg-results" });
     const searchPanel = h("div", { class: "panel" },
       h("h2", { style: "margin-top:0", text: "Recherche BGG" }),
       h("div", { class: "form-row" },
         h("div", null, h("label", { for: "bggq", text: "Nom du jeu" }), searchBox),
         h("div", null, h("label", { for: "bggexact", text: "Nom exact uniquement" }), fExact),
+        h("div", null, h("label", { for: "bggexp", text: "Extensions uniquement" }), fExp),
         h("div", null, h("button", {
           text: "Rechercher",
           onclick: async function () {
@@ -31,7 +34,7 @@
             clear(results);
             results.appendChild(h("p", { class: "muted small", text: "Recherche en cours…" }));
             try {
-              const items = await TTT.bgg.search(q, fExact.checked);
+              const items = await TTT.bgg.search(q, fExact.checked, fExp.checked);
               clear(results);
               if (!items.length) {
                 results.appendChild(h("p", { class: "muted small", text: "Aucun résultat. Utilise le formulaire manuel ci-dessous." }));

@@ -33,9 +33,10 @@
     throw new Error("file d'attente BGG saturee");
   }
 
-  async function searchDirect(query, exact) {
+  async function searchDirect(query, exact, expansion) {
     // v1.2.8 : exact=true ajoute le parametre exact=1 de BGG (nom complet uniquement)
-    const params = { query: query, type: "boardgame" };
+    // v1.2.9 : expansion=true recherche uniquement les extensions (type boardgameexpansion)
+    const params = { query: query, type: expansion ? "boardgameexpansion" : "boardgame" };
     if (exact) params.exact = "1";
     const xml = await bggGet("search", params, 2);
     return Array.prototype.slice.call(xml.querySelectorAll("item"), 0, 30).map(function (it) {
@@ -110,9 +111,9 @@
       return as - bs;
     });
   }
-  async function search(query, exact) {
+  async function search(query, exact, expansion) {
     try {
-      const items = await searchDirect(query, exact);
+      const items = await searchDirect(query, exact, expansion);
       return exact ? items : sortByStart(items, query);
     }
     catch (e) { try { return await tryProxy("search", { q: query }); } catch (e2) { throw new Error("Recherche BGG indisponible (" + e.message + ")"); } }
