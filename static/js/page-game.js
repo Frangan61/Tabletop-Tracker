@@ -168,5 +168,61 @@
       });
       main.appendChild(h("div", { class: "panel" }, t));
     }
+
+    // v1.2.10 : liste des extensions BGG du jeu, ajoutables en un clic
+    if (g.bggId) {
+      (async function () {
+        const panelExp = h("div", { class: "panel" });
+        panelExp.appendChild(h("h2", { text: "Extensions BGG" }));
+        panelExp.appendChild(h("p", { class: "muted small", text: "Chargement des extensions…" }));
+        main.appendChild(panelExp);
+        try {
+          const t = await TTT.bgg.thing(g.bggId);
+          const exps = t.expansions || [];
+          panelExp.textContent = "";
+          panelExp.appendChild(h("h2", { text: "Extensions BGG (" + exps.length + ")" }));
+          if (!exps.length) {
+            panelExp.appendChild(h("p", { class: "muted small", text: "Aucune extension connue sur BoardGameGeek pour ce jeu." }));
+            return;
+          }
+          const sNow = state();
+          exps.forEach(function (ex) {
+            const already = sNow.games.some(function (x) { return String(x.bggId || "") === String(ex.id); }) ||
+              sNow.games.some(function (x) { return String(x.name || "").toLowerCase() === String(ex.name || "").toLowerCase(); });
+            panelExp.appendChild(h("div", { class: "btn-row", style: "margin:4px 0" },
+              h("span", { text: (already ? "✅ " : "📦 ") + ex.name }),
+              already ? h("span", { class: "muted small", text: "déjà dans tes jeux" }) : h("button", {
+                class: "secondary", text: "➕ Ajouter", onclick: async function () {
+                  try {
+                    const td = await TTT.bgg.thing(ex.id);
+                    const coopBgg = (td.categories || []).some(function (c) { return /cooperative/i.test(c); });
+                    const two = String(td.minPlayers) === "2" && String(td.maxPlayers) === "2";
+                    TTT.store.addGame(state(), {
+                      name: td.name || ex.name,
+                      bggId: td.id,
+                      complexity: td.complexity ? Math.round(td.complexity * 10) / 10 : 1,
+                      year: td.year ? parseInt(td.year, 10) : null,
+                      minPlayers: td.minPlayers ? parseInt(td.minPlayers, 10) : null,
+                      maxPlayers: td.maxPlayers ? parseInt(td.maxPlayers, 10) : null,
+                      duration: td.playingtime ? parseInt(td.playingtime, 10) : null,
+                      bestPlayers: td.bestPlayers ? td.bestPlayers : null,
+                      mode: two ? (coopBgg ? "duo" : "duel") : (coopBgg ? "coop" : "versus"),
+                      tags: (td.categories || []).concat(td.mechanics || []).slice(0, 12),
+                      image: td.image || null,
+                    });
+                    alert("Extension « " + (td.name || ex.name) + " » ajoutée à tes jeux.");
+                    location.reload();
+                  } catch (e) { alert("Ajout impossible : " + e.message); }
+                },
+              })
+            ));
+          });
+        } catch (e) {
+          panelExp.textContent = "";
+          panelExp.appendChild(h("h2", { text: "Extensions BGG" }));
+          panelExp.appendChild(h("p", { class: "muted small", text: "Extensions indisponibles (" + e.message + ")." }));
+        }
+      })();
+    }
   });
 })();

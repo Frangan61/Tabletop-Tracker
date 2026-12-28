@@ -75,6 +75,14 @@
       }
       if (bests.length) best = Math.max.apply(null, bests);
     }
+    // v1.2.10 : extensions du jeu (links type boardgameexpansion dans la fiche BGG)
+    const exps = [];
+    const links = item.querySelectorAll("link");
+    for (let i = 0; i < links.length; i++) {
+      if (links[i].getAttribute("type") === "boardgameexpansion") {
+        exps.push({ id: links[i].getAttribute("id"), name: links[i].getAttribute("value") || "Sans nom" });
+      }
+    }
     const text = function (sel) { const el = item.querySelector(sel); return el ? (el.textContent || "").trim() || null : null; };
     // v1.2.7 : annee/joueurs/duree sont des attributs value= dans le XML BGG, pas du texte
     const val = function (sel) { const el = item.querySelector(sel); if (!el) return null; return el.getAttribute("value") || (el.textContent || "").trim() || null; };
@@ -85,6 +93,7 @@
     };
     return {
       id: item.getAttribute("id"),
+      expansions: exps,
       name: primary ? primary.getAttribute("value") : ((names[0] && names[0].getAttribute("value")) || "Sans nom"),
       year: val("yearpublished"),
       complexity: weight,
