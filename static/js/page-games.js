@@ -64,7 +64,7 @@
       ),
       results
     );
-    main.appendChild(searchPanel);
+    // v1.4.0 : la recherche BGG est déplacée en bas, dans une section repliée
 
     const fName = h("input", { id: "gname", type: "text", placeholder: "Nom du jeu" });
     const fBgg = h("input", { id: "gbgg", type: "hidden" });
@@ -145,7 +145,7 @@
         }
       }))
     );
-    main.appendChild(form);
+    // v1.4.0 : le formulaire d'ajout est déplacé en bas, dans une section repliée
 
     const panel = h("div", { class: "panel" });
     const searchIn = h("input", { id: "gsearch", type: "text", placeholder: "🔍 Rechercher par nom ou tag dans mes jeux…", autocomplete: "off" });
@@ -205,5 +205,11 @@
     }
     searchIn.addEventListener("input", renderList);
     renderList();
+
+    // v1.4.0 : recherche BGG + formulaire d'ajout, repliés en bas de page
+    const addBox = TTT.dom.collapse("➕ Ajouter un jeu", !s.games.length, { sub: "recherche BoardGameGeek ou saisie manuelle" });
+    addBox.body.appendChild(TTT.dom.foldPanel(searchPanel, true));
+    addBox.body.appendChild(TTT.dom.foldPanel(form, false));
+    main.appendChild(addBox.wrap);
   });
 })();

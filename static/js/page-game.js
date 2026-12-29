@@ -12,9 +12,6 @@
       return;
     }
 
-    main.appendChild(h("p", { class: "muted small" }, "Données du jeu fournies par ",
-      h("a", { href: "https://boardgamegeek.com", text: "BoardGameGeek", target: "_blank", rel: "noopener" }),
-      " — Powered by BGG."));
 
     const favBtn = h("button", {
       class: "fav-star", text: g.favorite ? "⭐" : "☆", title: g.favorite ? "Retirer des favoris" : "Mettre en favori",
@@ -35,6 +32,7 @@
         (g.tags || []).length ? h("div", { class: "tag-cloud" }, g.tags.map((t) => h("span", { class: "chip", text: t }))) : null
       )
     ];
+    headChildren.push(h("p", { class: "muted small", style: "margin:8px 0 0", html: "Infos de jeux via <a href=\"https://boardgamegeek.com\" target=\"_blank\" rel=\"noopener\">BoardGameGeek</a> — Powered by BGG." }));
     if (g.image) headChildren.unshift(h("img", { src: g.image, alt: g.name }));
     main.appendChild(h("div", { class: "panel game-head" }, headChildren));
 
@@ -63,7 +61,8 @@
     }
 
     // --- Tags éditables + favori ---
-    main.appendChild(h("h2", { text: "🏷 Tags & favori" }));
+    const tagBox = TTT.dom.collapse("🏷 Tags & favori", false);
+    main.appendChild(tagBox.wrap);
     const allTags = [...new Set(s.games.flatMap((x) => x.tags || []))].sort();
     const tagInput = h("input", { id: "gtag-add", type: "text", placeholder: "Ajouter un tag… (autocomplétion ou nouveau)", autocomplete: "off" });
     const tagWrap = h("div", { style: "position:relative;max-width:340px" }, tagInput);
@@ -84,7 +83,7 @@
         .filter((it) => !(g.tags || []).map((x) => x.toLowerCase()).includes(it.label.toLowerCase()));
     autocomplete(tagInput, tagItems, (it) => addTag(it.value));
 
-    main.appendChild(h("div", { class: "panel" },
+    tagBox.body.appendChild(h("div", { class: "panel" },
       h("div", { class: "tag-cloud" }, (g.tags || []).length
         ? g.tags.map((t) => h("span", { class: "chip" }, t + " ", h("button", {
             class: "fav-star", text: "✕", style: "font-size:11px;padding:0 2px",
@@ -99,9 +98,10 @@
       tagWrap
     ));
 
-    main.appendChild(h("h2", { text: "🏆 Top 10 des scores — tous joueurs confondus" }));
+    const topBox = TTT.dom.collapse("🏆 Top 10 des scores — tous joueurs confondus", false);
+    main.appendChild(topBox.wrap);
     const topPanel = h("div", { class: "panel" });
-    main.appendChild(topPanel);
+    topBox.body.appendChild(topPanel);
     if (g.coop) {
       // Jeu coopératif : top 10 des meilleurs scores d'équipe
       const team = gameMatches.filter((m) => m.teamScore != null)
@@ -149,34 +149,41 @@
       }
     }
 
-    main.appendChild(h("h2", { text: "Historique des parties (" + gameMatches.length + ")" }));
+    const histBox = TTT.dom.collapse("📜 Historique des parties (" + gameMatches.length + ")", false, { sub: "10 dernières par défaut" });
+    main.appendChild(histBox.wrap);
     if (!gameMatches.length) {
-      main.appendChild(h("p", { class: "muted", text: "—" }));
+      histBox.body.appendChild(h("p", { class: "muted", text: "—" }));
     } else {
       const t = h("table", null,
         h("tr", null, h("th", { text: "Date" }), h("th", { text: "Résultats (rang · joueur · score · points)" }))
       );
-      gameMatches.forEach((m) => {
+      const histRows = gameMatches.map((m) => {
         const entries = m.entries.slice().sort((a, b) => a.rank - b.rank);
-        t.appendChild(h("tr", null,
+        return h("tr", null,
           h("td", { text: fmtDate(m.date), style: "white-space:nowrap" }, " ", shareButton(s, m.id)),
           h("td", null, entries.map((e) => {
             const p = s.players.find((x) => x.id === e.playerId);
             return h("div", { class: "small" }, rankBadge(e.rank), " ", h("b", { text: p ? p.name : "?" }), h("span", { class: "muted", text: " — " + fmtEntryResult(m, e) + " · " + fmt1(e.points) + " pts" + (e.isRecord ? " ★" : "") }));
           }))
-        ));
+        );
       });
-      main.appendChild(h("div", { class: "panel" }, t));
+      histRows.slice(0, 10).forEach((r) => t.appendChild(r));
+      histBox.body.appendChild(h("div", { class: "panel" }, t));
+      if (histRows.length > 10) {
+        const more = h("button", { class: "secondary", text: "📋 Tout voir (" + histRows.length + " parties)", onclick: function () { histRows.slice(10).forEach((r) => t.appendChild(r)); more.remove(); } });
+        histBox.body.appendChild(more);
+      }
     }
 
-    // v1.2.10 : liste des extensions BGG du jeu, ajoutables en un clic
+    // v1.2.10 : extensions BGG du jeu (v1.4.0 : replié, chargé seulement à l'ouverture)
     if (g.bggId) {
-      (async function () {
-        const panelExp = h("div", { class: "panel" });
-        panelExp.appendChild(h("h2", { text: "Extensions BGG" }));
-        panelExp.appendChild(h("p", { class: "muted small", text: "Chargement des extensions…" }));
-        main.appendChild(panelExp);
-        try {
+      const expBox = TTT.dom.collapse("📦 Extensions BGG", false, {
+        sub: "ajoutables en un clic",
+        onOpen: async function (body) {
+          const panelExp = h("div", { class: "panel" });
+          panelExp.appendChild(h("p", { class: "muted small", text: "Chargement des extensions…" }));
+          body.appendChild(panelExp);
+          try {
           const t = await TTT.bgg.thing(g.bggId);
           const exps = t.expansions || [];
           panelExp.textContent = "";
@@ -219,10 +226,11 @@
           });
         } catch (e) {
           panelExp.textContent = "";
-          panelExp.appendChild(h("h2", { text: "Extensions BGG" }));
           panelExp.appendChild(h("p", { class: "muted small", text: "Extensions indisponibles (" + e.message + ")." }));
         }
-      })();
+        }
+      });
+      main.appendChild(expBox.wrap);
     }
   });
 })();
