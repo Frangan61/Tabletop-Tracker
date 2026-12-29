@@ -52,7 +52,6 @@
       });
     }
     sugN.addEventListener("input", suggestGames);
-    sugPanel.appendChild(h("h2", { style: "margin-top:0", text: "🎲 On joue à quoi ce soir ?" }));
     sugPanel.appendChild(h("div", { class: "form-row" },
       h("div", null, h("label", { for: "sug-n", text: "Joueurs présents :" }), sugN)));
     sugPanel.appendChild(sugOut);
@@ -75,7 +74,6 @@
     } else {
       sugPanel.appendChild(h("p", { class: "muted small", style: "margin:10px 0 0", text: "📅 Pas encore de partie ce mois-ci — à vous de jouer !" }));
     }
-    main.appendChild(sugPanel);
 
 
     if (!s.players.length) {
@@ -120,15 +118,14 @@
     main.appendChild(panel);
     const comparePanel = h("div", null);
     main.appendChild(comparePanel);
-    // v1.3.0 : panneau ELO
-    const eloPanel = h("div", { class: "panel" });
-    main.appendChild(eloPanel);
+    // v1.3.0 : panneau ELO (v1.4.0 : replié par défaut)
+    const eloBox = TTT.dom.collapse("♟️ Classement ELO", false, { sub: "système d'échecs, départ 1000" });
+    main.appendChild(eloBox.wrap);
     function renderElo(filter) {
-      clear(eloPanel);
       const rows = TTT.stats.eloBoard(s, filter);
-      if (!rows.length || rows.every((r) => r.matches === 0)) return;
-      eloPanel.appendChild(h("h2", { style: "margin-top:0", text: "♟️ Classement ELO" }));
-      eloPanel.appendChild(h("p", { class: "muted small", text: "Système d'échecs (départ 1000) : battre un joueur mieux classé rapporte gros, perdre contre un moins bien classé coûte cher. Les parties coop ne comptent pas." }));
+      eloBox.wrap.style.display = (!rows.length || rows.every((r) => r.matches === 0)) ? "none" : "";
+      clear(eloBox.body);
+      eloBox.body.appendChild(h("p", { class: "muted small", style: "margin-top:0", text: "Système d'échecs (départ 1000) : battre un joueur mieux classé rapporte gros, perdre contre un moins bien classé coûte cher. Les parties coop ne comptent pas." }));
       const t = h("table", null,
         h("tr", null, h("th", { text: "Rang" }), h("th", { text: "Joueur" }), h("th", { class: "num", text: "ELO" }), h("th", { class: "num", text: "Parties" }))
       );
@@ -140,7 +137,7 @@
           h("td", { class: "num", text: String(r.matches) })
         ));
       });
-      eloPanel.appendChild(t);
+      eloBox.body.appendChild(t);
     }
 
     function currentFilter() {
@@ -364,5 +361,10 @@
       });
       main.appendChild(grid);
     }
+
+    // v1.4.0 : suggestions et jeu du mois, repliées en bas de page
+    const sugBox = TTT.dom.collapse("🎲 On joue à quoi ce soir ?", false, { sub: "3 suggestions + jeu du mois" });
+    sugBox.body.appendChild(sugPanel);
+    main.appendChild(sugBox.wrap);
   });
 })();

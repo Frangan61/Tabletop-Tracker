@@ -281,7 +281,7 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.3.4";
+  const APP_VERSION = "1.4.0";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -326,9 +326,50 @@
       .catch(function () {});
   }
 
+  // v1.4.0 : section repliable (accordéon) — titre cliquable ▸/▾, contenu dépliable
+  function collapse(title, open, opts) {
+    opts = opts || {};
+    const body = h("div", { style: open ? "" : "display:none" });
+    const arrow = h("span", { text: open ? "▾" : "▸", style: "display:inline-block;width:20px" });
+    const head = h("h2", { style: "cursor:pointer;user-select:none" }, arrow, title,
+      opts.sub ? h("span", { class: "muted small", style: "margin-left:8px;font-weight:normal", text: opts.sub }) : null);
+    const wrap = h("div", null, head, body);
+    let onOpenDone = false;
+    head.addEventListener("click", function () {
+      const isOpen = body.style.display !== "none";
+      body.style.display = isOpen ? "none" : "";
+      arrow.textContent = isOpen ? "▸" : "▾";
+      if (!isOpen && !onOpenDone && typeof opts.onOpen === "function") { onOpenDone = true; opts.onOpen(body); }
+    });
+    return { wrap: wrap, body: body, head: head };
+  }
+
+  // Replie un panneau existant : son premier h2 devient un titre cliquable qui
+  // montre/cache le reste du panneau. Silencieux si structure inattendue.
+  function foldPanel(panel, open) {
+    try {
+      const head = panel.firstElementChild || panel.firstChild;
+      const tag = head && (head.tagName || head.tag || "");
+      if (!head || String(tag).toUpperCase() !== "H2") return panel;
+      const kids = Array.prototype.slice.call(panel.children, 1);
+      if (!kids.length) return panel;
+      const arrow = h("span", { text: "▾", style: "display:inline-block;width:20px" });
+      try { head.insertBefore(arrow, head.firstChild); } catch (e) {}
+      head.style.cursor = "pointer";
+      head.style.userSelect = "none";
+      function setOpen(isOpen) {
+        kids.forEach(function (k) { k.hidden = !isOpen; });
+        arrow.textContent = isOpen ? "▾" : "▸";
+      }
+      head.addEventListener("click", function () { setOpen(!!kids[0].hidden); });
+      setOpen(!!open);
+    } catch (e) {}
+    return panel;
+  }
+
   root.TTT = root.TTT || {};
   root.TTT.APP_VERSION = APP_VERSION;
-  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, autocomplete, filterItems, normText };
+  root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, autocomplete, filterItems, normText, collapse, foldPanel };
   let deferredInstall = null;
   root.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; });
 

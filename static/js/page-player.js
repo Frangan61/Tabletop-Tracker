@@ -48,7 +48,6 @@
     const h2h = others.map(function (o) { return { o: o, r: TTT.stats.headToHead(s, id, o.id) }; }).filter(function (x) { return x.r.total > 0; });
     if (h2h.length) {
       const duelPanel = h("div", { class: "panel" });
-      duelPanel.appendChild(h("h2", { style: "margin-top:0", text: "⚔️ Face-à-face" }));
       h2h.sort(function (a, b) { return b.r.total - a.r.total; });
       const byRate = function (x) { return x.r.winsA / x.r.total; };
       const nemesis = h2h.slice().sort(function (a, b) { return byRate(a) - byRate(b); })[0];
@@ -68,10 +67,13 @@
         ));
       });
       duelPanel.appendChild(tt);
-      main.appendChild(duelPanel);
+      const duelBox = TTT.dom.collapse("⚔️ Face-à-face", false, { sub: "bilan contre chaque adversaire · némésis" });
+      duelBox.body.appendChild(duelPanel);
+      main.appendChild(duelBox.wrap);
     }
 
-    main.appendChild(h("h2", { text: "Records & meilleures performances" }));
+    const recBox = TTT.dom.collapse("🏆 Records & meilleures performances", false);
+    main.appendChild(recBox.wrap);
     const rec = h("div", { class: "grid cols-2" },
       h("div", { class: "stat-card" },
         h("div", { class: "label", text: "Meilleur score brut" }),
@@ -86,9 +88,10 @@
           : h("div", { class: "value", text: "—" })
       )
     );
-    main.appendChild(rec);
+    recBox.body.appendChild(rec);
 
-    main.appendChild(h("h2", { text: "Dernières parties" }));
+    const lastBox = TTT.dom.collapse("📊 Forme récente", false, { sub: "moyennes des 5 et 10 dernières parties" });
+    main.appendChild(lastBox.wrap);
     const lastGrid = h("div", { class: "grid cols-2" });
     [["5 dernières", stats.last5], ["10 dernières", stats.last10]].forEach(([label, st]) => {
       lastGrid.appendChild(h("div", { class: "stat-card" },
@@ -101,7 +104,7 @@
           : h("div", { class: "muted", text: "Pas assez de parties." })
       ));
     });
-    main.appendChild(lastGrid);
+    lastBox.body.appendChild(lastGrid);
 
     // v1.3.4 : un seul graphe d'évolution, avec bascule Points cumulés / ELO
     if (stats.evolution.length >= 2 || eloHist.length >= 2) {
@@ -132,7 +135,8 @@
     }
 
     if (stats.games.length) {
-      main.appendChild(h("h2", { text: "Ses jeux" }));
+      const gamesBox = TTT.dom.collapse("🎯 Ses jeux", false, { sub: "les 8 plus joués" });
+    main.appendChild(gamesBox.wrap);
       const gt = h("table", null,
         h("tr", null, h("th", { text: "Jeu" }), h("th", { class: "num", text: "Parties" }), h("th", { class: "num", text: "Rang moyen" }), h("th", { class: "num", text: "Points" }))
       );
@@ -145,26 +149,31 @@
         ));
       });
       const gp = h("div", { class: "panel" }, gt);
-      main.appendChild(gp);
+      gamesBox.body.appendChild(gp);
     }
 
-    main.appendChild(h("h2", { text: "Historique complet (" + stats.matches + ")" }));
+    const histBox = TTT.dom.collapse("📜 Historique (" + stats.matches + ")", false, { sub: "10 dernières par défaut" });
+    main.appendChild(histBox.wrap);
     if (!stats.history.length) {
-      main.appendChild(h("p", { class: "muted", text: "Aucune partie pour l'instant." }));
+      histBox.body.appendChild(h("p", { class: "muted", text: "Aucune partie pour l'instant." }));
     } else {
       const t = h("table", null,
         h("tr", null, h("th", { text: "Date" }), h("th", { text: "Jeu" }), h("th", { class: "num", text: "Score" }), h("th", { text: "Rang" }), h("th", { class: "num", text: "Points" }))
       );
-      stats.history.forEach((hrow) => {
-        t.appendChild(h("tr", null,
+      const histRows = stats.history.map((hrow) =>
+        h("tr", null,
           h("td", { text: fmtDate(hrow.match.date) }, " ", shareButton(s, hrow.match.id)),
           h("td", null, gameLink(s, hrow.match.gameId)),
           h("td", { class: "num", text: hrow.match.coopResult ? (hrow.match.coopResult === "win" ? "🏆" : "💀") + (hrow.match.teamScore != null ? " " + hrow.match.teamScore : "") : String(hrow.entry.score) }),
           h("td", null, rankBadge(hrow.entry.rank)),
           h("td", { class: "num", text: fmt1(hrow.entry.points) + (hrow.entry.isRecord ? " ★" : "") })
         ));
-      });
-      main.appendChild(h("div", { class: "panel" }, t));
+      histRows.slice(0, 10).forEach((r) => t.appendChild(r));
+      histBox.body.appendChild(h("div", { class: "panel" }, t));
+      if (histRows.length > 10) {
+        const more = h("button", { class: "secondary", text: "📋 Tout voir (" + histRows.length + " parties)", onclick: function () { histRows.slice(10).forEach((r) => t.appendChild(r)); more.remove(); } });
+        histBox.body.appendChild(more);
+      }
     }
   });
 })();
