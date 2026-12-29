@@ -33,6 +33,24 @@
     );
     main.appendChild(cards);
 
+    // v1.3.3 : ELO du joueur (carte + courbe d'évolution)
+    const eloBoard = TTT.stats.eloBoard(s);
+    const myElo = eloBoard.find((r) => r.playerId === id);
+    const eloHist = TTT.stats.eloHistory(s, id);
+    cards.appendChild(h("div", { class: "stat-card" },
+      h("div", { class: "label", text: "♟️ ELO" }),
+      h("div", { class: "value", text: myElo ? String(myElo.elo) : "—" }),
+      h("div", { class: "sub", text: eloHist.length ? "Rang ELO #" + (myElo ? myElo.rank : "—") + " · " + eloHist.length + " partie(s) compétitive(s)" : "aucune partie compétitive" })
+    ));
+    if (eloHist.length >= 2) {
+      main.appendChild(h("h2", { text: "Évolution de l'ELO" }));
+      const eloCanvas = h("canvas", { class: "chart" });
+      main.appendChild(eloCanvas);
+      const drawElo = function () { TTT.charts.drawLineChart(eloCanvas, eloHist.map(function (e) { return { y: e.elo }; }), { color: p.color || "#4363d8" }); };
+      requestAnimationFrame(drawElo);
+      window.addEventListener("resize", TTT.util.debounce(drawElo, 200));
+    }
+
     // v1.3.0 : face-a-face contre chaque autre joueur + nemesis
     const others = s.players.filter((p) => p.id !== id);
     const h2h = others.map(function (o) { return { o: o, r: TTT.stats.headToHead(s, id, o.id) }; }).filter(function (x) { return x.r.total > 0; });
