@@ -17,7 +17,7 @@
     pm.value = s.scoring.perfMode === "zscore" ? "zscore" : "percentile";
     const pc = h("input", { id: "s-pc", type: "number", step: "0.5", min: "0", value: String(s.scoring.perfCoef != null ? s.scoring.perfCoef : 10) });
 
-    main.appendChild(h("div", { class: "panel" },
+    main.appendChild(TTT.dom.foldPanel(h("div", { class: "panel" },
       h("h2", { style: "margin-top:0", text: "Formule de points (dynamique)" }),
       h("p", { class: "muted small", html: "Pour chaque partie : <b>points = (points de rang + perf) × poids BGG du jeu</b> (si le multiplicateur est activé).<br>La <b>perf</b> compare le score brut du joueur à <b>tous les scores des parties précédentes de ce même jeu</b> : plus il est haut dans l'historique, plus elle est élevée (0 si le jeu n'a pas encore d'historique). Les ex-aequo partagent le même rang." }),
       h("div", null, h("label", { for: "s-rankpoints", text: "Points par rang (1er, 2e, 3e, … séparés par des virgules)" }), rp),
@@ -51,9 +51,9 @@
           }
         })
       )
-    ));
+    ), true));
 
-    main.appendChild(h("div", { class: "panel" },
+    main.appendChild(TTT.dom.foldPanel(h("div", { class: "panel" },
       h("h2", { style: "margin-top:0", text: "Données" }),
       h("div", { class: "btn-row" },
         h("button", {
@@ -91,7 +91,7 @@
           }
         })
       )
-    ));
+    ), false));
 
     // Panneau d'installation de l'application (PWA)
     (function () {
@@ -118,7 +118,7 @@
         alt: "Icone",
         style: "width:96px;height:96px;border-radius:22px;border:1px solid #ccc;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15)"
       });
-      main.appendChild(h("div", { class: "panel" },
+      main.appendChild(TTT.dom.foldPanel(h("div", { class: "panel" },
         h("h2", { style: "margin-top:0", text: "Application" }),
         h("div", { style: "display:flex;align-items:center;gap:14px;margin-bottom:12px" },
           iconImg,
@@ -131,12 +131,12 @@
           btnInstall,
           h("p", { class: "muted small", text: "Ajoute l'application à ton écran d'accueil pour l'utiliser comme une vraie app, même hors ligne." })
         )
-      ));
+      ), false));
     })();
 
     // Import d'une partie partagée via code (TTT1:...)
     const codeIn = h("textarea", { id: "share-code", placeholder: "Colle ici le code reçu, il commence par TTT1:…", style: "min-height:90px" });
-    main.appendChild(h("div", { class: "panel" },
+    main.appendChild(TTT.dom.foldPanel(h("div", { class: "panel" },
       h("h2", { style: "margin-top:0", text: "📥 Importer une partie partagée" }),
       h("p", { class: "muted small", text: "Un ami t'a envoyé un code de partie (bouton 🔗 Partager sur une partie) ? Colle-le ici : la partie s'ajoute à ta base (jeu et joueurs créés automatiquement s'ils n'existent pas, points recalculés avec ton historique)." }),
       codeIn,
@@ -159,7 +159,7 @@
           }
         }
       }))
-    ));
+    ), false));
 
     // Panneau Groupe : synchronisation automatique entre amis (Firestore, optionnelle, multi-groupes)
     (function () {
@@ -190,7 +190,6 @@
       }
       function renderPanel() {
         while (panel.firstChild) panel.removeChild(panel.firstChild);
-        panel.appendChild(h("h2", { style: "margin-top:0", text: "☁️ Groupe — partage automatique" }));
         const sync = TTT.sync;
         if (!sync || !sync.configured()) {
           panel.appendChild(h("p", { class: "muted small", text: "Synchronisation entre amis à venir : le service en ligne doit d'abord être configuré (une seule fois — voir FIREBASE_SETUP.md dans le dépôt). En attendant, tes données restent 100 % locales." }));
@@ -246,12 +245,14 @@
         panel.appendChild(joinUI());
       }
       renderPanel();
-      main.appendChild(panel);
+      const grpBox = TTT.dom.collapse("☁️ Groupe — partage automatique", true, { sub: "synchro entre amis, multi-groupes" });
+      grpBox.body.appendChild(panel);
+      main.appendChild(grpBox.wrap);
     })();
 
     // Reset des scores globaux (toutes les parties), protégé par mot de passe (hash SHA-256 côté client)
     const RESET_PASSWORD_SHA256 = "47640e5f52b61369ed665d52e51fcd0d0577385d0d531b8eb91018ecb947df5d";
-    main.appendChild(h("div", { class: "panel", style: "border-color: var(--danger)" },
+    main.appendChild(TTT.dom.foldPanel(h("div", { class: "panel", style: "border-color: var(--danger)" },
       h("h2", { style: "margin-top:0", text: "Zone de danger" }),
       h("p", { class: "muted small", text: "Supprime TOUTES les parties enregistrées (classements, tops de scores, historiques). Les joueurs et les jeux sont conservés. Action protégée par mot de passe." }),
       h("div", { class: "btn-row" },
@@ -269,10 +270,11 @@
           }
         })
       )
-    ));
+    ), false));
     // Patch notes : historique des mises à jour de l'application
     (function () {
       const NOTES = [
+        { v: "1.4.0", t: "Grand ménage : pages allégées", d: "Sections secondaires repliables partout (ELO, face-à-face, historiques, ajouts, réglages), historiques limités à 10 avec « Tout voir », extensions BGG chargées seulement à l'ouverture." },
         { v: "1.3.4", t: "Bascule Points / ELO", d: "Dans la comparaison du Classement et sur la page de chaque joueur, un switch affiche soit les points cumulés, soit l'ELO — moins de surcharge visuelle." },
         { v: "1.3.3", t: "ELO partout", d: "Colonne ELO et graphe en barres sur la page Joueurs, carte ELO et courbe d'évolution sur la page de chaque joueur." },
         { v: "1.3.2", t: "Retour des Patch Notes", d: "Ce panneau : tout l'historique des mises à jour, directement dans les Paramètres." },
@@ -287,26 +289,14 @@
         { v: "1.1.0", t: "Synchro de groupe", d: "Partage des parties entre amis via un code de groupe : l'envoi de tes parties est automatique à chaque fin de partie." },
         { v: "1.0", t: "Première version", d: "Suivi des scores, classements, tops, historiques, jeux pré-remplis depuis BGG, partage d'une partie par code." }
       ];
-      const list = h("div", { style: "display:none" });
+      const box = TTT.dom.collapse("📝 Patch Notes", false, { sub: "historique des versions" });
       NOTES.forEach(function (n) {
-        list.appendChild(h("div", { style: "border-bottom:1px solid var(--border,#ccc);padding:8px 0" },
+        box.body.appendChild(h("div", { style: "border-bottom:1px solid var(--border,#ccc);padding:8px 0" },
           h("p", { style: "margin:0", html: "<b>v" + n.v + "</b> — " + n.t }),
           h("p", { class: "muted small", style: "margin:4px 0 0", text: n.d })
         ));
       });
-      const btn = h("button", {
-        class: "secondary", text: "📝 Voir les Patch Notes", onclick: function () {
-          const open = list.style.display !== "none";
-          list.style.display = open ? "none" : "block";
-          btn.textContent = open ? "📝 Voir les Patch Notes" : "✖ Masquer les Patch Notes";
-        }
-      });
-      main.appendChild(h("div", { class: "panel" },
-        h("h2", { style: "margin-top:0", text: "📝 Patch Notes" }),
-        h("p", { class: "muted small", text: "Tout ce qui a été ajouté et amélioré dans TableTop Tracker, version par version." }),
-        btn,
-        list
-      ));
+      main.appendChild(box.wrap);
     })();
 
     // Mentions BGG (exigees pour les applications publiques) et version de l'appli
