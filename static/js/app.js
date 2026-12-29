@@ -281,11 +281,12 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.5.6";
+  const APP_VERSION = "1.5.7";
 
   // v1.5.4 : journal des versions — sert aux Patch Notes (Paramètres) et au
   // pop-up « Quoi de neuf ? » affiché une seule fois après chaque mise à jour.
   const CHANGELOG = [
+    { v: "1.5.7", t: "Miniatures BGG", d: "Les résultats de recherche et le tableau de l'import en lot affichent maintenant la photo de la boîte du jeu et son auteur, pour vérifier d'un coup d'œil que c'est le bon." },
     { v: "1.5.6", t: "Recherche par auteur", d: "Nouvelle syntaxe « Jeu | Auteur » dans la recherche BGG et l'import en lot : quand plusieurs jeux portent le même nom, précise le créateur et l'appli trouve directement le bon." },
     { v: "1.5.5", t: "Correctif import en lot", d: "La recherche d'une liste de jeux ne trouvait que le premier : l'API BGG met les requêtes enchaînées en file d'attente. Ajout d'une pause entre chaque jeu, plus de tentatives, et repli sur la recherche large si le nom exact ne donne rien." },
     { v: "1.5.4", t: "Pop-up « Quoi de neuf ? »", d: "Après chaque mise à jour, un pop-up s'affiche une seule fois et résume les nouveautés depuis ta version précédente." },
