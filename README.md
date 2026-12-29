@@ -1,24 +1,75 @@
 # 🎲 TableTop Tracker
 
-Application web **locale** pour consigner vos parties de jeux de société :
+Application web pour consigner vos parties de jeux de société :
 joueurs, jeux, scores bruts et classement, avec **pondération par la complexité
 BGG (poids 1–5)** du jeu joué.
 
-- 100 % local : les données restent sur votre machine (`localStorage` du navigateur)
+- **Version en ligne** (rien à installer) : https://frangan61.github.io/Tabletop-Tracker/ —
+  déploiement automatique à chaque mise à jour du dépôt ; installable comme app (PWA).
+- 100 % local : vos données restent sur votre machine (`localStorage` du navigateur),
+  sauf si vous activez la synchro de groupe (optionnelle)
 - Zéro dépendance lourde : Python 3 (stdlib uniquement) + navigateur + (optionnel) Git
 - Recherche de jeux via l'API BoardGameGeek (optionnelle, avec repli en saisie manuelle)
 
-## ☁️ Synchronisation de groupe (optionnelle)
+## ☁️ Synchronisation de groupe (optionnelle, multi-groupes)
 
 Partagez un **code de groupe** entre amis : les parties enregistrées par chacun
-apparaissent chez tous (mode direct, sans validation). L'envoi est automatique ; la réception se fait en appuyant sur « Synchroniser maintenant » dans Paramètres → Groupe (pas de lecture en ligne à l'ouverture, pour économiser le quota gratuit). Sans le
-code, personne ne peut voir les données d'un groupe ; chacun peut créer son
-propre groupe pour son propre cercle d'amis. Tu peux avoir plusieurs groupes
-(un par cercle) et changer de groupe actif dans Paramètres : les parties et stats
-affichées sont celles du groupe actif, et rien ne se mélange entre les groupes. Configuration Firebase **une seule
-fois** (gratuit, sans carte bancaire, jamais en pause) : voir
-[FIREBASE_SETUP.md](FIREBASE_SETUP.md). Pour que la recherche BGG fonctionne dans l'appli en ligne (et pas seulement via `server.py`), mets en place une fois le mini-relais gratuit décrit dans [WORKER_SETUP.md](WORKER_SETUP.md). Tant qu'elle n'est pas faite, l'appli
-reste 100 % locale comme avant.
+apparaissent chez tous (mode direct, sans validation). L'envoi est automatique à
+chaque partie ; la réception se fait **uniquement** en appuyant sur « Synchroniser
+maintenant » dans ⚙ Paramètres → Groupe (pas de lecture en ligne à l'ouverture,
+pour économiser le quota gratuit Firebase). Quand une synchro reçoit des parties,
+un **badge rouge** s'affiche sur « ⚙ Paramètres » et un **bandeau t'accueille sur la
+page Classement** — sans aucune lecture cloud supplémentaire.
+
+- Sans le code, personne ne peut voir les données d'un groupe ; chacun peut créer
+  son propre groupe pour son propre cercle d'amis.
+- **Multi-groupes** : un groupe par cercle (famille, copains du jeudi, collègues…),
+  données isolées par groupe, changement de groupe actif dans ⚙ Paramètres.
+  Les parties et stats affichées sont celles du groupe actif, rien ne se mélange.
+- Configuration Firebase **une seule fois** (gratuit, sans carte bancaire) :
+  voir [FIREBASE_SETUP.md](FIREBASE_SETUP.md) et le résumé pas à pas plus bas.
+- Pour que la recherche BGG fonctionne dans l'appli en ligne, mettez en place une
+  fois le mini-relais gratuit décrit dans [WORKER_SETUP.md](WORKER_SETUP.md).
+  Tant qu'il n'est pas fait, l'appli reste 100 % locale comme avant.
+
+## 🛠 Tutoriels express (services en ligne)
+
+Les guides pas à pas avec captures attendues sont dans
+[FIREBASE_SETUP.md](FIREBASE_SETUP.md) (synchro) et
+[WORKER_SETUP.md](WORKER_SETUP.md) (recherche BGG). Résumé :
+
+### 1. Activer la synchro de groupe (Firebase, ~10 min, une seule fois)
+
+1. Créez un projet sur https://console.firebase.google.com (plan Spark gratuit,
+   aucune carte bancaire).
+2. Dans le projet : **Build → Firestore Database → Créer une base de données**
+   → région **europe-west** → mode **production** → règles de sécurité : lecture/écriture
+   publiques sur la collection `groups` (le code du groupe fait office de mot de passe,
+   voir FIREBASE_SETUP.md pour les règles exactes).
+3. **Authentication → Sign-in method → activez « Anonyme »**.
+4. Paramètres du projet (⚙) → **Vos applications → Web** → copiez la config
+   (`apiKey`, `projectId`, etc.).
+5. Sur GitHub : éditez `static/js/firebase-config.js` et collez-y la config.
+   ⚠️ La clé API Firebase est **publique par conception** (ce n'est pas un secret) ;
+   la sécurité vient des règles Firestore + du code du groupe.
+6. Attendez ~5 min (déploiement GitHub Pages), rechargez la page 2× : le panneau
+   « ☁️ Groupe » apparaît dans ⚙ Paramètres. Créez un groupe, partagez le code.
+
+### 2. Activer la recherche BGG en ligne (Cloudflare Worker, ~10 min, une seule fois)
+
+1. Créez un compte gratuit sur https://dash.cloudflare.com → **Workers & Pages →
+   Create Worker**.
+2. Copiez le code de `cloudflare-worker/bgg-proxy.js` du dépôt dans l'éditeur du
+   Worker → **Deploy**.
+3. Dans **Settings → Variables** du Worker : créez un **secret** `BGG_TOKEN` avec
+   votre clé d'application BGG (profil BGG → *Developer*). ⚠️ Le token ne doit
+   **jamais** être mis dans le dépôt GitHub, uniquement dans le secret Cloudflare.
+4. Copiez l'URL du Worker (`https://…​.workers.dev`) et mettez-la dans
+   `static/js/firebase-config.js` via `window.TTT_BGG_PROXY_URL = "https://…"`.
+5. Attendez ~5 min, rechargez 2× : la recherche BGG fonctionne dans l'appli en ligne.
+
+> 💡 Après chaque mise à jour du site, recharger la page **2 fois** (ou Ctrl+Maj+R)
+> pour que le service worker prenne la nouvelle version.
 
 ## 🚀 Lancement rapide
 
@@ -72,6 +123,8 @@ les variables d'environnement `PORT`, `HOST`, `BGG_API_KEY` selon l'OS.
 ## 📲 Installer l'app sur un nouvel appareil (step by step)
 
 Le dépôt est public : chacun peut avoir **sa propre copie** de l'app (ses propres données).
+Le plus simple : utiliser directement la **version en ligne**
+https://frangan61.github.io/Tabletop-Tracker/ et l'ajouter à l'écran d'accueil.
 
 ### Sur un ordinateur (Windows / macOS / Linux)
 
@@ -143,9 +196,10 @@ enregistre les parties, puis partage le JSON export. ⚠️ `HOST=0.0.0.0` = auc
 
 ## 🔑 Clé API BoardGameGeek (optionnel)
 
-L'API XML2 de BGG exige une clé d'application (gratuite, profil BGG → *Developer*). Lancez avec :
-- Windows PowerShell : `$env:BGG_API_KEY="votre_cle"; py server.py`
-- macOS/Linux/Termux : `BGG_API_KEY=votre_cle python3 server.py`
+L'API XML2 de BGG exige une clé d'application (gratuite, profil BGG → *Developer*).
+- En **local** : lancez avec la variable `BGG_API_KEY` (voir tableau ci-dessus).
+- En **ligne** : la clé est dans le secret `BGG_TOKEN` du Worker Cloudflare
+  (voir le tutoriel express plus haut) — jamais dans le dépôt.
 
 Sans clé, la page **Jeux** retombe en saisie manuelle (nom + poids 1–5).
 
@@ -167,6 +221,11 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 
 - **50 jeux populaires pré-chargés** à la 1ʳᵉ ouverture (id BGG, poids, 👍 Best, durée, mode,
   tags) + bouton « ✨ Ajouter les 50 jeux populaires manquants » (sans doublon)
+- **Recherche BGG intégrée** (en ligne) : ajoutez un jeu depuis BoardGameGeek avec sa fiche
+  complète (poids, durée, image, Best, tags), cases **« Nom exact uniquement »** et
+  **« Extensions uniquement »**, résultats commençant par la recherche affichés en premier
+- **Extensions BGG en 1 clic** : sur la page d'un jeu, panneau « Extensions BGG » pour
+  ajouter ses extensions avec fiche pré-remplie
 - **Autocomplétion** (filtrage « contient », insensible casse/accents) pour choisir le jeu dans
   « Nouvelle partie » et les tags dans « Trouver un jeu »
 - **Fiche jeu éditable** : tags ajoutables/supprimables, ⭐ favori, 👍 meilleur à N joueurs (BGG Best)
@@ -174,12 +233,20 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Classement** : 4 catégories (⚔️ Compétitif / 🏓 Duel 1v1 / 🤝 Coopératif / 👥 Duo / 📊 Tout),
   2 formules (complète rang+perf × poids / podium seul), filtres de période, **comparaison de
   joueurs cochés sur les parties communes uniquement** + **⚔️ face-à-face** à 2 joueurs
+- **Classement ELO** : évolution type échecs à chaque partie compétitive (suit le filtre de
+  période, coop et duo exclues), panneau sur la page d'accueil
+- **Duels et némésis** : sur la page d'un joueur, bilan face-à-face contre chaque adversaire,
+  « némésis » (celui qui te bat le plus) et « victime préférée »
+- **🎲 On joue à quoi ce soir ?** : indiquez le nombre de joueurs → 3 suggestions parmi vos jeux
+  (celui qu'on n'a pas sorti depuis longtemps remonte), et **jeu du mois** le plus joué
 - **Page perso par joueur** : historique, records, stats 5/10 dernières parties, courbes d'évolution
 - **Nouvelle partie** : autocomplétion du jeu, aperçu des rangs/points en direct, mode coop
   (🏆/💀) pour les jeux coopératifs
 - **🏆 Tournoi** : poules aléatoires ou **têtes de série façon FIFA** (les forts séparés jusqu'en finale)
 - **Top 10 des scores par jeu** (ou scores d'équipe en coop)
 - **Partage de parties par code** `TTT1:…` entre appareils
+- **☁️ Synchro multi-groupes** avec code d'invitation, badge de nouvelles parties reçues
+- **📝 Patch Notes** : historique complet des mises à jour dans ⚙ Paramètres
 - **PWA** installable (hors-ligne), ⚙ export/import JSON + CSV, reset des parties protégé par
   mot de passe (hash SHA-256 côté client)
 
@@ -188,14 +255,17 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 ```
 Tabletop-Tracker/
 ├── server.py               # serveur local (loopback) : statiques + proxy API BGG
+├── FIREBASE_SETUP.md       # guide pas à pas : synchro de groupe (Firestore)
+├── WORKER_SETUP.md         # guide pas à pas : relais BGG (Cloudflare Worker)
+├── cloudflare-worker/      # code du Worker BGG (le token reste en secret, pas ici)
 ├── tools/bump_cache.py     # bump de version du cache PWA (?v=N) à chaque déploiement
 ├── static/
 │   ├── *.html              # 9 pages
 │   ├── styles.css
 │   ├── manifest.webmanifest / sw.js / icons/
-│   └── js/                 # scoring, store, stats, charts, bgg, share, tournament,
-│                           # seed-games, app + page-*.js (une page par fichier)
-└── tests/                  # 11 suites de tests Node (aucun framework requis)
+│   └── js/                 # scoring, store, stats, charts, bgg, share, sync, tournament,
+│                           # seed-games, firebase-config, app + page-*.js (une page par fichier)
+└── tests/                  # suites de tests Node (aucun framework requis)
 ```
 
 ## 🧪 Tests
@@ -217,4 +287,7 @@ node tests/pwa.test.js          # manifest, service worker, cache-busting ?v=N
 
 ## 💾 Données
 
-`localStorage` du navigateur, clé `ttt:v1`. Sauvegarde/transfert : ⚙ Paramètres → Exporter JSON.
+`localStorage` du navigateur. Sans groupe : clé `ttt:v1`. Avec la synchro :
+registre des groupes dans `TTT:groups:v1` et une clé par groupe `ttt:v1:g:<code>`
+(les données de chaque groupe sont isolées). Sauvegarde/transfert :
+⚙ Paramètres → Exporter JSON.
