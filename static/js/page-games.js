@@ -158,8 +158,15 @@
       if (!lines.length) { alert("Colle d'abord une liste de jeux (un par ligne)."); return; }
       clear(bulkOut);
       bulkResults = [];
-      bulkOut.appendChild(h("p", { class: "muted small", text: "🔍 Recherche en cours… " + lines.length + " jeu(x), ça peut prendre quelques secondes." }));
-      for (const line of lines) {
+      // v1.5.5 : affiche la progression et encaisse la limite de debit BGG
+      // (HTTP 202 « file d'attente » quand on enchaîne les requêtes : pause
+      // entre chaque jeu, plus de tentatives cote bgg.js, et repli sur la
+      // recherche large si le nom exact ne donne rien).
+      const pWait = h("p", { class: "muted small", text: "🔍 Recherche en cours… 0/" + lines.length });
+      bulkOut.appendChild(pWait);
+      for (let li = 0; li < lines.length; li++) {
+        const line = lines[li];
+        pWait.textContent = "🔍 Recherche en cours… " + (li + 1) + "/" + lines.length;
         const stNow = state();
         if (stNow.games.some(function (x) { return norm(x.name) === norm(line); })) {
           bulkResults.push({ line: line, found: null, already: true, cb: null });
@@ -167,10 +174,18 @@
         }
         let found = null;
         try {
-          const items = await TTT.bgg.search(line, true, false);
-          found = items.length ? items[0] : null;
+          let items = await TTT.bgg.search(line, true, false);
+          if (!items.length) items = await TTT.bgg.search(line, false, false);
+          if (items.length) {
+            const nl = norm(line);
+            found = items.find(function (it) { return norm(it.name) === nl; })
+              || items.find(function (it) { return norm(it.name).indexOf(nl) === 0; })
+              || items[0];
+          }
         } catch (e) { found = null; }
         bulkResults.push({ line: line, found: found, already: false, cb: h("input", { type: "checkbox" }) });
+        // v1.5.5 : petite pause pour ne pas saturer l'API BGG
+        await new Promise(function (res) { setTimeout(res, 600); });
       }
       renderBulk();
     }

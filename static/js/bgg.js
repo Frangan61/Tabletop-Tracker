@@ -26,7 +26,7 @@
   async function bggFetch(url, attempts) {
     for (let i = 0; i < attempts; i++) {
       const r = await fetch(url);
-      if (r.status === 202) { await new Promise(function (res) { setTimeout(res, 2500); }); continue; }
+      if (r.status === 202 || r.status === 429) { await new Promise(function (res) { setTimeout(res, r.status === 202 ? 2500 : 1500); }); continue; }
       if (!r.ok) throw new Error("HTTP " + r.status);
       return new DOMParser().parseFromString(await r.text(), "application/xml");
     }
@@ -38,7 +38,9 @@
     // v1.2.9 : expansion=true recherche uniquement les extensions (type boardgameexpansion)
     const params = { query: query, type: expansion ? "boardgameexpansion" : "boardgame" };
     if (exact) params.exact = "1";
-    const xml = await bggGet("search", params, 2);
+    // v1.5.5 : 3 tentatives (au lieu de 2) : BGG met souvent les requêtes
+    // successives « en file d'attente » (HTTP 202) quand on importe une liste.
+    const xml = await bggGet("search", params, 3);
     return Array.prototype.slice.call(xml.querySelectorAll("item"), 0, 30).map(function (it) {
       const n = it.querySelector("name");
       const y = it.querySelector("yearpublished");
