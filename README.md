@@ -253,12 +253,14 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Partage de parties par code** `TTT1:…` entre appareils
 - **☁️ Synchro multi-groupes** avec code d'invitation, badge de nouvelles parties reçues
 - **📝 Patch Notes** : historique complet des mises à jour dans ⚙ Paramètres
-- **🎉 Pop-up « Quoi de neuf ? » (v1.5.5)** : après chaque mise à jour, un pop-up
+- **🎉 Pop-up « Quoi de neuf ? » (v1.5.4)** : après chaque mise à jour, un pop-up
   s'affiche une fois et résume les nouveautés depuis votre version précédente
 - **📚 Import en lot (v1.5.0, corrigé v1.5.5)** : collez une liste de jeux (ex : lue
   sur une photo de ludothèque par une IA) ; l'appli les retrouve sur BGG un par un
   (pause entre requêtes pour respecter la limite de débit, repli sur la recherche
-  large si le nom exact échoue), vous cochez, vous validez
+  large si le nom exact échoue), vous cochez, vous validez ; syntaxe
+  **« Jeu | Auteur »** (v1.5.6) pour lever les ambiguïtés de noms (ex : « Settlement |
+  Bruno Cathala »)
 - **PWA** installable (hors-ligne), ⚙ export/import JSON + CSV, reset des parties protégé par
   mot de passe (hash SHA-256 côté client)
 - **🧹 Pages allégées (v1.4.0)** : sections secondaires repliées d'un clic (ELO, face-à-face,
