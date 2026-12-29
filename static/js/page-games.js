@@ -52,10 +52,18 @@
                 results.appendChild(h("p", { class: "muted small", text: "Aucun résultat. Utilise le formulaire manuel ci-dessous." }));
                 return;
               }
-              items.slice(0, 8).forEach((it) => {
+              // v1.5.7 : miniatures BGG (+ auteurs) pour reconnaître le jeu d'un coup d'œil
+              const shown = items.slice(0, 8);
+              try {
+                const ths = await TTT.bgg.things(shown.map((it) => it.id));
+                const byId = {};
+                ths.forEach((th) => { byId[th.id] = th; });
+                shown.forEach((it) => { const th = byId[it.id]; if (th) { it.thumbnail = th.thumbnail; it.designers = th.designers; } });
+              } catch (eTh) {}
+              shown.forEach((it) => {
                 results.appendChild(h("button", {
                   class: "secondary",
-                  text: it.name + (it.year ? " (" + it.year + ")" : ""),
+                  style: "text-align:left",
                   onclick: async function () {
                     try {
                       const t = await TTT.bgg.thing(it.id);
@@ -65,7 +73,10 @@
                       alert("Fiche BGG illisible : " + e.message + "\nRemplis le formulaire à la main.");
                     }
                   }
-                }));
+                },
+                  it.thumbnail ? h("img", { src: it.thumbnail, alt: "", style: "height:36px;width:36px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:8px" }) : null,
+                  it.name + (it.year ? " (" + it.year + ")" : "") + (it.designers && it.designers.length ? " — " + it.designers.slice(0, 2).join(", ") : "")
+                ));
               });
             } catch (e) {
               clear(results);
@@ -215,6 +226,13 @@
                 || items.find(function (it) { return norm(it.name).indexOf(nl) === 0; })
                 || items[0];
             }
+            // v1.5.7 : miniature pour vérifier d'un coup d'œil que c'est le bon jeu
+            if (found && !found.thumbnail) {
+              try {
+                const ths = await TTT.bgg.things([found.id]);
+                if (ths.length) { found.thumbnail = ths[0].thumbnail; found.designers = found.designers || ths[0].designers; }
+              } catch (eT) {}
+            }
           }
         } catch (e) { found = null; }
         bulkResults.push({ line: gameName, found: found, already: false, cb: h("input", { type: "checkbox" }) });
@@ -239,8 +257,16 @@
           t.appendChild(h("tr", null,
             h("td", null, r.cb),
             h("td", { text: r.line }),
-            h("td", null, h("b", { text: r.found.name }), r.found.year ? h("span", { class: "muted small", text: " (" + r.found.year + ")" }) : null,
-              r.found.designers && r.found.designers.length ? h("div", { class: "muted small", text: "par " + r.found.designers.join(", ") }) : null)
+            h("td", null,
+              h("div", { style: "display:flex;align-items:center;gap:8px" },
+                r.found.thumbnail ? h("img", { src: r.found.thumbnail, alt: "", style: "height:44px;width:44px;object-fit:cover;border-radius:6px;flex:none" }) : null,
+                h("div", null,
+                  h("b", { text: r.found.name }),
+                  r.found.year ? " " : null,
+                  r.found.year ? h("span", { class: "muted small", text: "(" + r.found.year + ")" }) : null,
+                  r.found.designers && r.found.designers.length ? h("div", { class: "muted small", text: "par " + r.found.designers.join(", ") }) : null
+                )
+              ))
           ));
         }
       });

@@ -151,11 +151,13 @@
       }
       const n = it.querySelector("name");
       const y = it.querySelector("yearpublished");
+      const tn = it.querySelector("thumbnail");
       out.push({
         id: it.getAttribute("id"),
         name: (n && n.getAttribute("value")) || "Sans nom",
         year: (y && y.getAttribute("value")) || null,
-        designers: ds
+        designers: ds,
+        thumbnail: tn ? (tn.textContent || "").trim() || null : null
       });
     }
     return out;
