@@ -37,7 +37,7 @@
               let items = await TTT.bgg.search(q, fExact.checked, fExp.checked);
               // v1.5.6 : « Jeu | Auteur » ne garde que les jeux du bon createur
               // (utile pour les noms tres communs, ex : « Settlement »)
-              const bar = q.split("|").map(function (x) { return x.trim(); }).filter(Boolean);
+              const bar = q.split(/\s*[|—–]\s*|\s+-\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
               if (bar.length > 1) {
                 const dn = norm(bar[bar.length - 1]);
                 const ths = await TTT.bgg.things(items.slice(0, 15).map(function (it) { return it.id; }));
@@ -173,7 +173,7 @@
     // v1.5.0 : import en lot — colle une liste de jeux (ex : lecture d'une photo de
     // ludothèque par une IA), l'appli les retrouve sur BGG et les ajoute après validation.
     const norm = function (x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); };
-    const bulkIn = h("textarea", { placeholder: "Colle ici une liste de jeux, un par ligne…\nAstuce : ajoute l'auteur pour lever les ambiguïtés :\n« Settlement | Bruno Cathala »\n(ex : la liste lue sur une photo de ta ludothèque par une IA 😄)", style: "min-height:110px" });
+    const bulkIn = h("textarea", { placeholder: "Colle ici une liste de jeux, un par ligne…\nAstuce : ajoute l'auteur pour lever les ambiguïtés :\n« Settlement | Bruno Cathala » ou « Settlement — Bruno Cathala »\n(ex : la liste lue sur une photo de ta ludothèque par une IA 😄)", style: "min-height:110px" });
     const bulkOut = h("div");
     let bulkResults = [];
     async function bulkSearch() {
@@ -190,10 +190,14 @@
       for (let li = 0; li < lines.length; li++) {
         const line = lines[li];
         pWait.textContent = "🔍 Recherche en cours… " + (li + 1) + "/" + lines.length;
-        // v1.5.6 : syntaxe « Nom du jeu | Auteur » pour lever les ambiguites
-        const parts = line.split("|").map(function (x) { return x.trim(); }).filter(Boolean);
-        const gameName = parts[0];
+        // v1.5.8 : « Nom du jeu | Auteur » accepte aussi « Jeu — Auteur », « Jeu – Auteur »
+        // ou « Jeu - Auteur » (tirets). Si la 2e partie n'est pas un auteur BGG connu,
+        // on retombe sur la recherche normale, donc rien n'est cassé.
+        const parts = line.split(/\s*[|—–]\s*|\s+-\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        const gameName = parts[0] || line;
         const designer = parts.length > 1 ? parts[parts.length - 1] : "";
+        // variante sans parenthèses : « Castle Combo (Château Combo) » -> « Castle Combo »
+        const gameClean = gameName.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim() || gameName;
         const stNow = state();
         if (stNow.games.some(function (x) { return norm(x.name) === norm(gameName); })) {
           bulkResults.push({ line: gameName, found: null, already: true, cb: null });
@@ -201,8 +205,18 @@
         }
         let found = null;
         try {
-          let items = await TTT.bgg.search(gameName, true, false);
-          if (!items.length) items = await TTT.bgg.search(gameName, false, false);
+          let items = [];
+          const queries = [gameName, gameClean, line];
+          for (const q of queries) {
+            items = await TTT.bgg.search(q, true, false);
+            if (items.length) break;
+          }
+          if (!items.length) {
+            for (const q of queries) {
+              items = await TTT.bgg.search(q, false, false);
+              if (items.length) break;
+            }
+          }
           if (items.length) {
             if (designer) {
               // on interroge les fiches des 10 premiers candidats (une seule
@@ -221,12 +235,15 @@
               } catch (eD) {}
             }
             if (!found) {
-              const nl = norm(gameName);
-              found = items.find(function (it) { return norm(it.name) === nl; })
+              const nl = norm(gameClean);
+              const nl2 = norm(gameName);
+              found = items.find(function (it) { return norm(it.name) === nl || norm(it.name) === nl2; })
                 || items.find(function (it) { return norm(it.name).indexOf(nl) === 0; })
+                || items.find(function (it) { return norm(it.name).indexOf(nl2) === 0; })
                 || items[0];
             }
             // v1.5.7 : miniature pour vérifier d'un coup d'œil que c'est le bon jeu
+            if (found && !found.designers) { found.designers = null; }
             if (found && !found.thumbnail) {
               try {
                 const ths = await TTT.bgg.things([found.id]);
@@ -251,7 +268,7 @@
         if (r.already) {
           t.appendChild(h("tr", null, h("td", { text: "✅" }), h("td", { text: r.line }), h("td", { class: "muted small", text: "déjà dans tes jeux" })));
         } else if (!r.found) {
-          t.appendChild(h("tr", null, h("td", { text: "❌" }), h("td", { text: r.line }), h("td", { class: "muted small", text: "introuvable — vérifie l'orthographe ou précise l'auteur : « Jeu | Auteur »" })));
+          t.appendChild(h("tr", null, h("td", { text: "❌" }), h("td", { text: r.line }), h("td", { class: "muted small", text: "introuvable — vérifie l'orthographe ou précise l'auteur : « Jeu | Auteur » ou « Jeu — Auteur »" })));
         } else {
           r.cb.checked = true;
           t.appendChild(h("tr", null,
