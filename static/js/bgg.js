@@ -135,6 +135,36 @@
     catch (e) { try { return await tryProxy("thing", { id: id }); } catch (e2) { throw new Error("Fiche BGG indisponible (" + e.message + ")"); } }
   }
 
+  // v1.5.6 : fiches BGG multiples en une requete (ids separes par des virgules),
+  // avec la liste des createurs (boardgagedesigner). Sert a desambiguiser
+  // une recherche par le nom de l'auteur (« Jeu | Auteur »).
+  async function thingsDirect(ids) {
+    const xml = await bggGet("thing", { id: ids.join(",") }, 3);
+    const out = [];
+    const items = xml.querySelectorAll("item");
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const ds = [];
+      const links = it.querySelectorAll("link");
+      for (let j = 0; j < links.length; j++) {
+        if (links[j].getAttribute("type") === "boardgamedesigner") ds.push(links[j].getAttribute("value"));
+      }
+      const n = it.querySelector("name");
+      const y = it.querySelector("yearpublished");
+      out.push({
+        id: it.getAttribute("id"),
+        name: (n && n.getAttribute("value")) || "Sans nom",
+        year: (y && y.getAttribute("value")) || null,
+        designers: ds
+      });
+    }
+    return out;
+  }
+  async function things(ids) {
+    try { return await thingsDirect(ids); }
+    catch (e) { throw new Error("Fiches BGG indisponibles (" + e.message + ")"); }
+  }
+
   root.TTT = root.TTT || {};
-  root.TTT.bgg = { search, thing };
+  root.TTT.bgg = { search, thing, things };
 })(typeof window !== "undefined" ? window : globalThis);
