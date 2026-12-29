@@ -281,11 +281,12 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.5.4";
+  const APP_VERSION = "1.5.5";
 
   // v1.5.4 : journal des versions — sert aux Patch Notes (Paramètres) et au
   // pop-up « Quoi de neuf ? » affiché une seule fois après chaque mise à jour.
   const CHANGELOG = [
+    { v: "1.5.5", t: "Correctif import en lot", d: "La recherche d'une liste de jeux ne trouvait que le premier : l'API BGG met les requêtes enchaînées en file d'attente. Ajout d'une pause entre chaque jeu, plus de tentatives, et repli sur la recherche large si le nom exact ne donne rien." },
     { v: "1.5.4", t: "Pop-up « Quoi de neuf ? »", d: "Après chaque mise à jour, un pop-up s'affiche une seule fois et résume les nouveautés depuis ta version précédente." },
     { v: "1.5.3", t: "Correctif panneaux repliables", d: "Le repli masquait seulement certains champs (grilles et boutons résistaient) ; maintenant tout le contenu du panneau se cache et se déroule correctement." },
     { v: "1.5.2", t: "Correctif onglet Jeux", d: "Répare l'erreur « bulkPanel before initialization » apparue avec le déplacement de la section Ajouter un jeu." },
