@@ -226,6 +226,9 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
   **« Extensions uniquement »**, résultats commençant par la recherche affichés en premier
 - **Extensions BGG en 1 clic** : sur la page d'un jeu, panneau « Extensions BGG » pour
   ajouter ses extensions avec fiche pré-remplie
+- **📚 Import en lot (v1.5.0)** : photographiez votre ludothèque, faites lire la liste des
+  jeux par une IA, collez-la dans Jeux → « ➕ Ajouter un jeu » → « Import en lot » : chaque
+  jeu est retrouvé sur BoardGameGeek, cochez, validez, tout est ajouté d'un clic
 - **Autocomplétion** (filtrage « contient », insensible casse/accents) pour choisir le jeu dans
   « Nouvelle partie » et les tags dans « Trouver un jeu »
 - **Fiche jeu éditable** : tags ajoutables/supprimables, ⭐ favori, 👍 meilleur à N joueurs (BGG Best)

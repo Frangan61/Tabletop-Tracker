@@ -206,10 +206,98 @@
     searchIn.addEventListener("input", renderList);
     renderList();
 
+    // v1.5.0 : import en lot — colle une liste de jeux (ex : lecture d'une photo de
+    // ludothèque par une IA), l'appli les retrouve sur BGG et les ajoute après validation.
+    const norm = function (x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); };
+    const bulkIn = h("textarea", { placeholder: "Colle ici une liste de jeux, un par ligne…\n(ex : la liste lue sur une photo de ta ludothèque par une IA 😄)", style: "min-height:110px" });
+    const bulkOut = h("div");
+    let bulkResults = [];
+    async function bulkSearch() {
+      const lines = bulkIn.value.split(/\n|;/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!lines.length) { alert("Colle d'abord une liste de jeux (un par ligne)."); return; }
+      clear(bulkOut);
+      bulkResults = [];
+      bulkOut.appendChild(h("p", { class: "muted small", text: "🔍 Recherche en cours… " + lines.length + " jeu(x), ça peut prendre quelques secondes." }));
+      for (const line of lines) {
+        const stNow = state();
+        if (stNow.games.some(function (x) { return norm(x.name) === norm(line); })) {
+          bulkResults.push({ line: line, found: null, already: true, cb: null });
+          continue;
+        }
+        let found = null;
+        try {
+          const items = await TTT.bgg.search(line, true, false);
+          found = items.length ? items[0] : null;
+        } catch (e) { found = null; }
+        bulkResults.push({ line: line, found: found, already: false, cb: h("input", { type: "checkbox" }) });
+      }
+      renderBulk();
+    }
+    function renderBulk() {
+      clear(bulkOut);
+      if (!bulkResults.length) return;
+      const t = h("table", null,
+        h("tr", null, h("th", { text: "" }), h("th", { text: "Jeu" }), h("th", { text: "Trouvé sur BGG" }))
+      );
+      bulkResults.forEach(function (r) {
+        if (r.already) {
+          t.appendChild(h("tr", null, h("td", { text: "✅" }), h("td", { text: r.line }), h("td", { class: "muted small", text: "déjà dans tes jeux" })));
+        } else if (!r.found) {
+          t.appendChild(h("tr", null, h("td", { text: "❌" }), h("td", { text: r.line }), h("td", { class: "muted small", text: "introuvable — ajoute-le à la main via la recherche" })));
+        } else {
+          r.cb.checked = true;
+          t.appendChild(h("tr", null,
+            h("td", null, r.cb),
+            h("td", { text: r.line }),
+            h("td", null, h("b", { text: r.found.name }), r.found.year ? h("span", { class: "muted small", text: " (" + r.found.year + ")" }) : null)
+          ));
+        }
+      });
+      bulkOut.appendChild(t);
+      bulkOut.appendChild(h("p", { class: "muted small", text: "Décoche ce que tu ne veux pas, puis valide." }));
+      bulkOut.appendChild(h("div", { class: "btn-row" }, h("button", { text: "✅ Valider et ajouter les jeux cochés", onclick: bulkAdd })));
+    }
+    async function bulkAdd() {
+      let added = 0;
+      for (const r of bulkResults) {
+        if (!r.found || !r.cb || !r.cb.checked) continue;
+        try {
+          const td = await TTT.bgg.thing(r.found.id);
+          const stNow = state();
+          if (stNow.games.some(function (x) { return String(x.bggId || "") === String(td.id); })) continue;
+          const coopBgg = (td.categories || []).some(function (c) { return /cooperative/i.test(c); });
+          const two = String(td.minPlayers) === "2" && String(td.maxPlayers) === "2";
+          TTT.store.addGame(stNow, {
+            name: td.name || r.line,
+            bggId: td.id,
+            complexity: td.complexity ? Math.round(td.complexity * 10) / 10 : 1,
+            year: td.year ? parseInt(td.year, 10) : null,
+            minPlayers: td.minPlayers ? parseInt(td.minPlayers, 10) : null,
+            maxPlayers: td.maxPlayers ? parseInt(td.maxPlayers, 10) : null,
+            duration: td.playingtime ? parseInt(td.playingtime, 10) : null,
+            bestPlayers: td.bestPlayers ? td.bestPlayers : null,
+            mode: two ? (coopBgg ? "duo" : "duel") : (coopBgg ? "coop" : "versus"),
+            tags: (td.categories || []).concat(td.mechanics || []).slice(0, 12),
+            image: td.image || null,
+          });
+          added++;
+        } catch (e) {}
+      }
+      location.href = "games.html?msg=" + encodeURIComponent(added + " jeu(x) ajouté(s) à ta collection 🎉");
+    }
+    const bulkPanel = h("div", { class: "panel" },
+      h("h2", { style: "margin-top:0", text: "📚 Import en lot (photo de ludothèque)" }),
+      h("p", { class: "muted small", text: "Prends ta ludothèque en photo et fais lire la liste des jeux par une IA (ou tape-la à la main), puis colle-la ici : chaque jeu est retrouvé sur BoardGameGeek, tu coches, tu valides, et tout est ajouté d'un coup (poids, durée, image, tags…)." }),
+      bulkIn,
+      h("div", { class: "btn-row" }, h("button", { text: "🔍 Rechercher sur BGG", onclick: bulkSearch })),
+      bulkOut
+    );
+
     // v1.4.0 : recherche BGG + formulaire d'ajout, repliés en bas de page
     const addBox = TTT.dom.collapse("➕ Ajouter un jeu", !s.games.length, { sub: "recherche BoardGameGeek ou saisie manuelle" });
     addBox.body.appendChild(TTT.dom.foldPanel(searchPanel, true));
     addBox.body.appendChild(TTT.dom.foldPanel(form, false));
+    addBox.body.appendChild(TTT.dom.foldPanel(bulkPanel, false));
     main.appendChild(addBox.wrap);
   });
 })();
