@@ -120,6 +120,42 @@
     };
   }
 
+  // v1.3.0 : Classement ELO (systeme d'echecs adapte au multi-joueurs).
+  // Chaque partie competitive (hors coop) est traitee comme une serie de duels :
+  // chaque paire classee i devant j echange des points ELO (K=32, depart 1000).
+  function eloBoard(state, filter) {
+    const elo = {};
+    for (const p of state.players) elo[p.id] = 1000;
+    const K = 32;
+    const ms = state.matches
+      .filter((m) => {
+        if (!m.entries || m.entries.length < 2) return false;
+        const g = state.games.find((x) => x.id === m.gameId);
+        const cat = root.TTT.scoring.catOf(g);
+        if (cat === "coop" || cat === "duo") return false; // pas d'ELO en coop
+        return !filter || filter(m);
+      })
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt < b.createdAt ? -1 : 1));
+    for (const m of ms) {
+      const es = m.entries.slice().sort((a, b) => a.rank - b.rank);
+      for (let i = 0; i < es.length; i++) {
+        for (let j = i + 1; j < es.length; j++) {
+          const A = es[i], B = es[j];
+          const ra = elo[A.playerId] != null ? elo[A.playerId] : 1000;
+          const rb = elo[B.playerId] != null ? elo[B.playerId] : 1000;
+          const ea = 1 / (1 + Math.pow(10, (rb - ra) / 400));
+          const sA = A.rank < B.rank ? 1 : A.rank === B.rank ? 0.5 : 0;
+          elo[A.playerId] = ra + K * (sA - ea);
+          elo[B.playerId] = rb + K * ((1 - sA) - (1 - ea));
+        }
+      }
+    }
+    return state.players
+      .map((p) => ({ playerId: p.id, elo: Math.round(elo[p.id] != null ? elo[p.id] : 1000), matches: state.matches.filter((m) => m.entries.some((e) => e.playerId === p.id)).length }))
+      .sort((a, b) => b.elo - a.elo || b.matches - a.matches)
+      .map((r, i) => Object.assign({}, r, { rank: i + 1 }));
+  }
+
   // Filtre : uniquement les parties où TOUS les joueurs donnés étaient présents
   // (les parties avec d'autres joueurs en plus comptent quand même).
   function commonFilter(playerIds) {
@@ -202,7 +238,7 @@
     };
   }
 
-  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter };
+  const api = { matchesOf, playerStats, comparePlayers, headToHead, commonFilter, eloBoard };
   root.TTT = root.TTT || {};
   root.TTT.stats = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

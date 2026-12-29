@@ -7,6 +7,68 @@
     const s = state();
     main.appendChild(h("h1", { text: "Classement général" }));
 
+    // v1.3.0 : « On joue à quoi ce soir ? » + jeu du mois
+    const sugPanel = h("div", { class: "panel" });
+    const sugN = h("input", { type: "number", min: "1", max: "20", placeholder: "ex : 4", style: "width:110px" });
+    const sugOut = h("div");
+    function suggestGames() {
+      sugOut.textContent = "";
+      const n = parseInt(sugN.value, 10);
+      if (!n || n < 1) {
+        sugOut.appendChild(h("p", { class: "muted small", text: "Indique combien vous êtes ce soir, l'appli suggère les jeux de ta collection adaptés, en privilégiant ceux qui prennent la poussière. 😄" }));
+        return;
+      }
+      const cands = [];
+      for (const g of s.games) {
+        const min = g.minPlayers ? parseInt(g.minPlayers, 10) : null;
+        const max = g.maxPlayers ? parseInt(g.maxPlayers, 10) : null;
+        const fits = (min === null && max === null) || (min !== null && min <= n && (max === null || n <= max)) || g.bestPlayers === n;
+        if (!fits) continue;
+        const ms = s.matches.filter((m) => m.gameId === g.id);
+        const last = ms.length ? ms.map((m) => m.date).sort().pop() : null;
+        cands.push({ g: g, count: ms.length, last: last });
+      }
+      cands.sort((a, b) => (a.last || "0000-00-00").localeCompare(b.last || "0000-00-00") || (b.g.favorite ? 1 : 0) - (a.g.favorite ? 1 : 0));
+      const top = cands.slice(0, 3);
+      if (!top.length) {
+        sugOut.appendChild(h("p", { class: "muted small", text: "Aucun jeu de ta collection ne semble jouable à " + n + " joueurs. Ajoute-le via la recherche BGG !" }));
+        return;
+      }
+      top.forEach((c) => {
+        const days = c.last ? Math.max(1, Math.round((Date.now() - new Date(c.last + "T00:00:00").getTime()) / 86400000)) : null;
+        sugOut.appendChild(h("div", { class: "btn-row", style: "margin:4px 0" },
+          h("a", { class: "btn", href: "new-match.html?game=" + encodeURIComponent(c.g.id), text: "▶ " + (c.g.favorite ? "⭐ " : "") + c.g.name }),
+          h("span", { class: "muted small", text: c.last ? days + " jours sans y jouer · " + c.count + " partie(s)" : "jamais joué ! · " + c.count + " partie(s)" })
+        ));
+      });
+    }
+    sugN.addEventListener("input", suggestGames);
+    sugPanel.appendChild(h("h2", { style: "margin-top:0", text: "🎲 On joue à quoi ce soir ?" }));
+    sugPanel.appendChild(h("div", { class: "form-row" },
+      h("div", null, h("label", { for: "sug-n", text: "Joueurs présents :" }), sugN)));
+    sugPanel.appendChild(sugOut);
+    suggestGames();
+    // Jeu du mois (calcul local, aucune lecture en ligne)
+    const month = new Date().toISOString().slice(0, 7);
+    const monthCounts = {};
+    for (const m of s.matches) {
+      if (String(m.date).slice(0, 7) === month) monthCounts[m.gameId] = (monthCounts[m.gameId] || 0) + 1;
+    }
+    const monthArr = Object.keys(monthCounts)
+      .map((gid) => ({ g: s.games.find((x) => x.id === gid), n: monthCounts[gid] }))
+      .filter((x) => x.g)
+      .sort((a, b) => b.n - a.n);
+    if (monthArr.length) {
+      sugPanel.appendChild(h("p", { class: "muted small", style: "margin:10px 0 0", text: "📅 Jeu du mois (" + month + ") : " }));
+      monthArr.slice(0, 3).forEach((x, i) => {
+        sugPanel.appendChild(h("p", { style: "margin:2px 0", text: (i === 0 ? "🏆 " : "· ") + x.g.name + " — " + x.n + " partie(s) ce mois-ci" }));
+      });
+    } else {
+      sugPanel.appendChild(h("p", { class: "muted small", style: "margin:10px 0 0", text: "📅 Pas encore de partie ce mois-ci — à vous de jouer !" }));
+    }
+    main.appendChild(sugPanel);
+
+
     if (!s.players.length) {
       main.appendChild(h("div", { class: "empty" },
         h("p", { text: "Bienvenue ! Aucun joueur pour l'instant." }),
@@ -48,6 +110,28 @@
     main.appendChild(panel);
     const comparePanel = h("div", null);
     main.appendChild(comparePanel);
+    // v1.3.0 : panneau ELO
+    const eloPanel = h("div", { class: "panel" });
+    main.appendChild(eloPanel);
+    function renderElo(filter) {
+      clear(eloPanel);
+      const rows = TTT.stats.eloBoard(s, filter);
+      if (!rows.length || rows.every((r) => r.matches === 0)) return;
+      eloPanel.appendChild(h("h2", { style: "margin-top:0", text: "♟️ Classement ELO" }));
+      eloPanel.appendChild(h("p", { class: "muted small", text: "Système d'échecs (départ 1000) : battre un joueur mieux classé rapporte gros, perdre contre un moins bien classé coûte cher. Les parties coop ne comptent pas." }));
+      const t = h("table", null,
+        h("tr", null, h("th", { text: "Rang" }), h("th", { text: "Joueur" }), h("th", { class: "num", text: "ELO" }), h("th", { class: "num", text: "Parties" }))
+      );
+      rows.forEach((r) => {
+        t.appendChild(h("tr", null,
+          h("td", null, rankBadge(r.rank)),
+          h("td", null, playerLink(s, r.playerId)),
+          h("td", { class: "num", text: String(r.elo) }),
+          h("td", { class: "num", text: String(r.matches) })
+        ));
+      });
+      eloPanel.appendChild(t);
+    }
 
     function currentFilter() {
       const v = toolbar.querySelector("#period").value;
@@ -98,6 +182,7 @@
         panel.appendChild(table);
       }
       renderCompare(filter, mode);
+      renderElo(filter);
     }
 
     function renderCompare(filter, mode) {

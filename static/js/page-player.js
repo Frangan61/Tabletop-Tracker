@@ -33,6 +33,34 @@
     );
     main.appendChild(cards);
 
+    // v1.3.0 : face-a-face contre chaque autre joueur + nemesis
+    const others = s.players.filter((p) => p.id !== id);
+    const h2h = others.map(function (o) { return { o: o, r: TTT.stats.headToHead(s, id, o.id) }; }).filter(function (x) { return x.r.total > 0; });
+    if (h2h.length) {
+      const duelPanel = h("div", { class: "panel" });
+      duelPanel.appendChild(h("h2", { style: "margin-top:0", text: "⚔️ Face-à-face" }));
+      h2h.sort(function (a, b) { return b.r.total - a.r.total; });
+      const byRate = function (x) { return x.r.winsA / x.r.total; };
+      const nemesis = h2h.slice().sort(function (a, b) { return byRate(a) - byRate(b); })[0];
+      const fav = h2h.slice().sort(function (a, b) { return byRate(b) - byRate(a); })[0];
+      if (nemesis && nemesis.r.winsA < nemesis.r.winsB) duelPanel.appendChild(h("p", { class: "muted small", text: "😈 Ta némésis : " + nemesis.o.name + " (" + nemesis.r.winsB + "V–" + nemesis.r.winsA + "D contre toi)" }));
+      if (fav && fav.r.winsA > fav.r.winsB) duelPanel.appendChild(h("p", { class: "muted small", text: "🎯 Ta victime préférée : " + fav.o.name + " (" + fav.r.winsA + "V–" + fav.r.winsB + "D en ta faveur)" }));
+      const tt = h("table", null,
+        h("tr", null, h("th", { text: "Adversaire" }), h("th", { class: "num", text: "Parties" }), h("th", { class: "num", text: "Toi" }), h("th", { class: "num", text: "Adversaire" }), h("th", { class: "num", text: "% pour toi" }))
+      );
+      h2h.forEach(function (x) {
+        tt.appendChild(h("tr", null,
+          h("td", null, playerDot(x.o), " ", h("b", { text: x.o.name })),
+          h("td", { class: "num", text: String(x.r.total) }),
+          h("td", { class: "num", text: String(x.r.winsA) }),
+          h("td", { class: "num", text: String(x.r.winsB) }),
+          h("td", { class: "num", text: Math.round((x.r.winsA / x.r.total) * 100) + "%" })
+        ));
+      });
+      duelPanel.appendChild(tt);
+      main.appendChild(duelPanel);
+    }
+
     main.appendChild(h("h2", { text: "Records & meilleures performances" }));
     const rec = h("div", { class: "grid cols-2" },
       h("div", { class: "stat-card" },
