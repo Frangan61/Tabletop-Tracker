@@ -273,6 +273,7 @@
     // Patch notes : historique des mises à jour de l'application
     (function () {
       const NOTES = [
+        { v: "1.3.4", t: "Bascule Points / ELO", d: "Dans la comparaison du Classement et sur la page de chaque joueur, un switch affiche soit les points cumulés, soit l'ELO — moins de surcharge visuelle." },
         { v: "1.3.3", t: "ELO partout", d: "Colonne ELO et graphe en barres sur la page Joueurs, carte ELO et courbe d'évolution sur la page de chaque joueur." },
         { v: "1.3.2", t: "Retour des Patch Notes", d: "Ce panneau : tout l'historique des mises à jour, directement dans les Paramètres." },
         { v: "1.3.1", t: "Badge de nouvelles parties", d: "Après une synchro qui reçoit des parties de tes amis, un badge rouge apparaît sur « ⚙ Paramètres », et un bandeau t'accueille sur la page Classement. Aucune lecture cloud supplémentaire." },

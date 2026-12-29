@@ -42,14 +42,6 @@
       h("div", { class: "value", text: myElo ? String(myElo.elo) : "—" }),
       h("div", { class: "sub", text: eloHist.length ? "Rang ELO #" + (myElo ? myElo.rank : "—") + " · " + eloHist.length + " partie(s) compétitive(s)" : "aucune partie compétitive" })
     ));
-    if (eloHist.length >= 2) {
-      main.appendChild(h("h2", { text: "Évolution de l'ELO" }));
-      const eloCanvas = h("canvas", { class: "chart" });
-      main.appendChild(eloCanvas);
-      const drawElo = function () { TTT.charts.drawLineChart(eloCanvas, eloHist.map(function (e) { return { y: e.elo }; }), { color: p.color || "#4363d8" }); };
-      requestAnimationFrame(drawElo);
-      window.addEventListener("resize", TTT.util.debounce(drawElo, 200));
-    }
 
     // v1.3.0 : face-a-face contre chaque autre joueur + nemesis
     const others = s.players.filter((p) => p.id !== id);
@@ -111,11 +103,30 @@
     });
     main.appendChild(lastGrid);
 
-    if (stats.evolution.length >= 2) {
-      main.appendChild(h("h2", { text: "Évolution des points cumulés" }));
+    // v1.3.4 : un seul graphe d'évolution, avec bascule Points cumulés / ELO
+    if (stats.evolution.length >= 2 || eloHist.length >= 2) {
+      const hasPts = stats.evolution.length >= 2;
+      const hasElo = eloHist.length >= 2;
+      let chartMode = hasPts ? "points" : "elo";
+      const title = h("h2", { text: chartMode === "elo" ? "Évolution de l'ELO" : "Évolution des points cumulés" });
+      main.appendChild(title);
       const canvas = h("canvas", { class: "chart" });
+      const draw = function () {
+        if (chartMode === "elo") TTT.charts.drawLineChart(canvas, eloHist.map(function (e) { return { y: e.elo }; }), { color: p.color || "#4363d8" });
+        else TTT.charts.drawLineChart(canvas, stats.evolution.map(function (e) { return { y: e.total }; }), { color: p.color || "#4363d8" });
+      };
+      if (hasPts && hasElo) {
+        const btnPts = h("button", { text: "📊 Points cumulés", onclick: function () {
+          chartMode = "points"; title.textContent = "Évolution des points cumulés";
+          btnPts.className = ""; btnElo.className = "secondary"; draw();
+        } });
+        const btnElo = h("button", { class: "secondary", text: "♟️ ELO", onclick: function () {
+          chartMode = "elo"; title.textContent = "Évolution de l'ELO";
+          btnPts.className = "secondary"; btnElo.className = ""; draw();
+        } });
+        main.appendChild(h("div", { class: "btn-row" }, btnPts, btnElo));
+      }
       main.appendChild(canvas);
-      const draw = () => TTT.charts.drawLineChart(canvas, stats.evolution.map((e) => ({ y: e.total })), { color: p.color || "#4363d8" });
       requestAnimationFrame(draw);
       window.addEventListener("resize", TTT.util.debounce(draw, 200));
     }

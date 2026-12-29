@@ -232,10 +232,12 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Recherche de jeu** 🎯 : filtres nombre de joueurs, 👍 Best, durée max, tags, nom, ⭐ favoris
 - **Classement** : 4 catégories (⚔️ Compétitif / 🏓 Duel 1v1 / 🤝 Coopératif / 👥 Duo / 📊 Tout),
   2 formules (complète rang+perf × poids / podium seul), filtres de période, **comparaison de
-  joueurs cochés sur les parties communes uniquement** + **⚔️ face-à-face** à 2 joueurs
+  joueurs cochés sur les parties communes uniquement, avec bascule 📊 Points / ♟️ ELO** +
+  **⚔️ face-à-face** à 2 joueurs
 - **Classement ELO** : évolution type échecs à chaque partie compétitive (suit le filtre de
   période, coop et duo exclues), panneau sur la page d'accueil, **colonne ELO + graphe en
   barres sur la page Joueurs** et **carte ELO + courbe d'évolution sur chaque page joueur**
+  (graphe à bascule 📊 Points cumulés / ♟️ ELO)
 - **Duels et némésis** : sur la page d'un joueur, bilan face-à-face contre chaque adversaire,
   « némésis » (celui qui te bat le plus) et « victime préférée »
 - **🎲 On joue à quoi ce soir ?** : indiquez le nombre de joueurs → 3 suggestions parmi vos jeux

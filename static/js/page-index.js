@@ -87,6 +87,7 @@
     }
 
     const selected = new Set();
+    let compareMode = "points"; // v1.3.4 : bascule Points / ELO dans la comparaison
 
     const toolbar = h("div", { class: "toolbar" },
       h("label", { for: "period", text: "Période :", style: "margin:0" }),
@@ -198,13 +199,25 @@
       clear(comparePanel);
       const ids = s.players.filter((p) => selected.has(p.id)).map((p) => p.id);
       if (ids.length < 2) return;
+      comparePanel.appendChild(h("h2", { text: "⚖️ Comparaison (" + ids.length + " joueurs)" }));
+      // v1.3.4 : bascule Points / ELO pour ne pas surcharger la page
+      const btnPts = h("button", { text: "📊 Points", onclick: function () { compareMode = "points"; renderCompare(filter, mode); } });
+      const btnElo = h("button", { text: "♟️ ELO", onclick: function () { compareMode = "elo"; renderCompare(filter, mode); } });
+      btnPts.className = compareMode === "points" ? "" : "secondary";
+      btnElo.className = compareMode === "elo" ? "" : "secondary";
+      comparePanel.appendChild(h("div", { class: "btn-row" }, btnPts, btnElo));
+      const wrap = h("div");
+      comparePanel.appendChild(wrap);
+      if (compareMode === "elo") renderCompareElo(wrap, ids, filter);
+      else renderComparePoints(wrap, ids, filter, mode);
+      if (ids.length === 2) renderH2H(comparePanel, ids[0], ids[1], filter);
+    }
+
+    function renderComparePoints(wrap, ids, filter, mode) {
       // Comparaison équitable : uniquement les parties où TOUS les joueurs cochés étaient présents
       const data = TTT.stats.comparePlayers(s, ids, filter, mode, true);
       const maxPts = Math.max.apply(null, data.map((d) => d.points).concat([1]));
-
-      comparePanel.appendChild(h("h2", { text: "⚖️ Comparaison (" + ids.length + " joueurs)" }));
-      comparePanel.appendChild(h("p", { class: "muted small", text: "Base équitable : seules les " + (data[0] ? data[0].matches : 0) + " partie(s) où tous les joueurs cochés étaient présents ensemble sont comptées (les parties avec d'autres joueurs en plus comptent aussi)." }));
-
+      wrap.appendChild(h("p", { class: "muted small", text: "Base équitable : seules les " + (data[0] ? data[0].matches : 0) + " partie(s) où tous les joueurs cochés étaient présents ensemble sont comptées (les parties avec d'autres joueurs en plus comptent aussi)." }));
       const bars = h("div", { class: "panel" });
       data.forEach((d) => {
         bars.appendChild(h("div", { class: "cmp-row" },
@@ -213,8 +226,7 @@
           h("span", { class: "cmp-val", text: fmt1(d.points) + " pts" })
         ));
       });
-      comparePanel.appendChild(bars);
-
+      wrap.appendChild(bars);
       const metrics = [
         ["Points", (d) => fmt1(d.points)],
         ["Parties", (d) => String(d.matches)],
@@ -231,18 +243,56 @@
       metrics.forEach(([label, f]) => {
         t.appendChild(h("tr", null, h("th", { text: label, style: "text-transform:none" }), data.map((d) => h("td", { class: "num", text: f(d) }))));
       });
-      comparePanel.appendChild(h("div", { class: "panel" }, t));
-
+      wrap.appendChild(h("div", { class: "panel" }, t));
       if (data.some((d) => d.evolution.length >= 2)) {
-        comparePanel.appendChild(h("h2", { text: "Évolution comparée des points cumulés" }));
+        wrap.appendChild(h("h2", { text: "Évolution comparée des points cumulés" }));
         const canvas = h("canvas", { class: "chart" });
-        comparePanel.appendChild(canvas);
+        wrap.appendChild(canvas);
         const draw = () => TTT.charts.drawMultiLineChart(canvas, data.map((d) => ({ label: d.player.name, color: d.player.color, points: d.evolution.map((e) => e.y) })));
         requestAnimationFrame(draw);
         window.addEventListener("resize", TTT.util.debounce(draw, 200));
       }
+    }
 
-      if (ids.length === 2) renderH2H(comparePanel, ids[0], ids[1], filter);
+    function renderCompareElo(wrap, ids, filter) {
+      // v1.3.4 : ELO des joueurs cochés, sur les parties compétitives communes
+      const cf = TTT.stats.commonFilter(ids);
+      const f = function (m) { return (!filter || filter(m)) && cf(m); };
+      const hist = ids.map(function (id) {
+        return { id: id, player: s.players.find(function (x) { return x.id === id; }), h: TTT.stats.eloHistory(s, id, f) };
+      });
+      const cur = function (x) { return x.h.length ? x.h[x.h.length - 1].elo : 1000; };
+      const maxElo = Math.max.apply(null, hist.map(cur).concat([1001]));
+      wrap.appendChild(h("p", { class: "muted small", text: "ELO type échecs (départ 1000), calculé sur les parties compétitives où tous les joueurs cochés étaient présents — coop et duo exclues." }));
+      const bars = h("div", { class: "panel" });
+      hist.slice().sort(function (a, b) { return cur(b) - cur(a); }).forEach(function (x) {
+        bars.appendChild(h("div", { class: "cmp-row" },
+          h("span", { class: "cmp-name" }, playerDot(x.player), " " + x.player.name),
+          h("div", { class: "bar" }, h("div", { class: "bar-fill", style: "width:" + Math.max(4, Math.round((cur(x) / maxElo) * 100)) + "%;background:" + (x.player.color || "#4363d8") })),
+          h("span", { class: "cmp-val", text: String(cur(x)) })
+        ));
+      });
+      wrap.appendChild(bars);
+      const t = h("table", null,
+        h("tr", null, h("th", { text: "" }), hist.map(function (x) { return h("th", null, playerDot(x.player), " " + x.player.name); }))
+      );
+      const rows = [
+        ["ELO actuel", function (x) { return String(cur(x)); }],
+        ["Parties compétitives communes", function (x) { return String(x.h.length); }],
+        ["Δ depuis la 1ʳᵉ", function (x) { return x.h.length >= 2 ? ((cur(x) - x.h[0].elo > 0 ? "+" : "") + (cur(x) - x.h[0].elo)) : "—"; }]
+      ];
+      rows.forEach(function (r) {
+        t.appendChild(h("tr", null, h("th", { text: r[0], style: "text-transform:none" }), hist.map(function (x) { return h("td", { class: "num", text: r[1](x) }); })));
+      });
+      wrap.appendChild(h("div", { class: "panel" }, t));
+      if (hist.some(function (x) { return x.h.length >= 2; })) {
+        wrap.appendChild(h("h2", { text: "Évolution comparée de l'ELO" }));
+        const canvas = h("canvas", { class: "chart" });
+        wrap.appendChild(canvas);
+        const draw = function () { TTT.charts.drawMultiLineChart(canvas, hist.map(function (x) { return { label: x.player.name, color: x.player.color, points: x.h.map(function (e) { return e.elo; }) }; })); };
+        requestAnimationFrame(draw);
+        window.addEventListener("resize", TTT.util.debounce(draw, 200));
+      }
     }
 
     function renderH2H(container, idA, idB, filter) {
