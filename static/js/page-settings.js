@@ -270,6 +270,43 @@
         })
       )
     ));
+    // Patch notes : historique des mises à jour de l'application
+    (function () {
+      const NOTES = [
+        { v: "1.3.2", t: "Retour des Patch Notes", d: "Ce panneau : tout l'historique des mises à jour, directement dans les Paramètres." },
+        { v: "1.3.1", t: "Badge de nouvelles parties", d: "Après une synchro qui reçoit des parties de tes amis, un badge rouge apparaît sur « ⚙ Paramètres », et un bandeau t'accueille sur la page Classement. Aucune lecture cloud supplémentaire." },
+        { v: "1.3.0", t: "ELO, duels et suggestions", d: "Classement ELO sur l'accueil, face-à-face et némésis sur les pages joueurs, panneau « 🎲 On joue à quoi ce soir ? » et jeu du mois." },
+        { v: "1.2.10", t: "Extensions BGG", d: "Sur la page d'un jeu, ajoute ses extensions BGG en un clic (fiche pré-remplie)." },
+        { v: "1.2.8 – 1.2.9", t: "Recherche BGG améliorée", d: "Cases « Nom exact uniquement » et « Extensions uniquement », résultats commençant par ta recherche affichés en premier." },
+        { v: "1.2.4 – 1.2.7", t: "Fiches BGG et correctifs", d: "Mentions « Powered by BGG », version affichée en bas des Paramètres, correction de la lecture des fiches de jeux BGG." },
+        { v: "1.2.3", t: "Recherche BGG via relais dédié", d: "La recherche BoardGameGeek passe par un proxy fiable, plus de blocages." },
+        { v: "1.2.1", t: "Réception 100 % manuelle", d: "Les parties du groupe ne sont reçues QUE quand tu appuies sur « Synchroniser maintenant » — tes lectures cloud restent sous contrôle." },
+        { v: "1.2.0", t: "Multi-groupes", d: "Plusieurs groupes de jeu (un par cercle d'amis), chacun avec son code et ses données isolées ; tu passes de l'un à l'autre depuis les Paramètres." },
+        { v: "1.1.0", t: "Synchro de groupe", d: "Partage des parties entre amis via un code de groupe : l'envoi de tes parties est automatique à chaque fin de partie." },
+        { v: "1.0", t: "Première version", d: "Suivi des scores, classements, tops, historiques, jeux pré-remplis depuis BGG, partage d'une partie par code." }
+      ];
+      const list = h("div", { style: "display:none" });
+      NOTES.forEach(function (n) {
+        list.appendChild(h("div", { style: "border-bottom:1px solid var(--border,#ccc);padding:8px 0" },
+          h("p", { style: "margin:0", html: "<b>v" + n.v + "</b> — " + n.t }),
+          h("p", { class: "muted small", style: "margin:4px 0 0", text: n.d })
+        ));
+      });
+      const btn = h("button", {
+        class: "secondary", text: "📝 Voir les Patch Notes", onclick: function () {
+          const open = list.style.display !== "none";
+          list.style.display = open ? "none" : "block";
+          btn.textContent = open ? "📝 Voir les Patch Notes" : "✖ Masquer les Patch Notes";
+        }
+      });
+      main.appendChild(h("div", { class: "panel" },
+        h("h2", { style: "margin-top:0", text: "📝 Patch Notes" }),
+        h("p", { class: "muted small", text: "Tout ce qui a été ajouté et amélioré dans TableTop Tracker, version par version." }),
+        btn,
+        list
+      ));
+    })();
+
     // Mentions BGG (exigees pour les applications publiques) et version de l'appli
     main.appendChild(h("p", { class: "muted small", style: "text-align:center;margin-top:24px" },
       h("img", { src: "https://boardgamegeek.com/favicon.ico", alt: "BGG", style: "height:16px;vertical-align:-3px;margin-right:4px", onerror: function (e) { e.target.remove(); } }),
