@@ -274,6 +274,7 @@
     // Patch notes : historique des mises à jour de l'application
     (function () {
       const NOTES = [
+        { v: "1.5.1", t: "« Ajouter un jeu » remonte en haut", d: "Sur l'onglet Jeux, la section repliable « Ajouter un jeu » est maintenant en haut de page, suivie de la liste de tes jeux." },
         { v: "1.5.0", t: "Import en lot depuis une photo", d: "Colle une liste de jeux (ex : lue sur une photo de ta ludothèque par une IA) dans Jeux → Ajouter un jeu → Import en lot : l'appli les retrouve sur BGG et les ajoute tous d'un clic après validation." },
         { v: "1.4.1", t: "Dernières parties en dépliant", d: "Sur l'accueil, les 5 dernières parties sont maintenant dans une section repliable, comme l'ELO et les suggestions." },
         { v: "1.4.0", t: "Grand ménage : pages allégées", d: "Sections secondaires repliables partout (ELO, face-à-face, historiques, ajouts, réglages), historiques limités à 10 avec « Tout voir », extensions BGG chargées seulement à l'ouverture." },

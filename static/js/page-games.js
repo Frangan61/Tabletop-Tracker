@@ -147,6 +147,13 @@
     );
     // v1.4.0 : le formulaire d'ajout est déplacé en bas, dans une section repliée
 
+    // v1.4.0 : recherche BGG + formulaire d'ajout (v1.5.1 : replié, en haut de page)
+    const addBox = TTT.dom.collapse("➕ Ajouter un jeu", !s.games.length, { sub: "recherche BoardGameGeek ou saisie manuelle" });
+    addBox.body.appendChild(TTT.dom.foldPanel(searchPanel, true));
+    addBox.body.appendChild(TTT.dom.foldPanel(form, false));
+    addBox.body.appendChild(TTT.dom.foldPanel(bulkPanel, false));
+    main.appendChild(addBox.wrap);
+
     const panel = h("div", { class: "panel" });
     const searchIn = h("input", { id: "gsearch", type: "text", placeholder: "🔍 Rechercher par nom ou tag dans mes jeux…", autocomplete: "off" });
     main.appendChild(h("div", { class: "toolbar" }, searchIn));
@@ -293,11 +300,5 @@
       bulkOut
     );
 
-    // v1.4.0 : recherche BGG + formulaire d'ajout, repliés en bas de page
-    const addBox = TTT.dom.collapse("➕ Ajouter un jeu", !s.games.length, { sub: "recherche BoardGameGeek ou saisie manuelle" });
-    addBox.body.appendChild(TTT.dom.foldPanel(searchPanel, true));
-    addBox.body.appendChild(TTT.dom.foldPanel(form, false));
-    addBox.body.appendChild(TTT.dom.foldPanel(bulkPanel, false));
-    main.appendChild(addBox.wrap);
   });
 })();
