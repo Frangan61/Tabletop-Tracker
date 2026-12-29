@@ -260,7 +260,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
   (pause entre requêtes pour respecter la limite de débit, repli sur la recherche
   large si le nom exact échoue), vous cochez, vous validez ; syntaxe
   **« Jeu | Auteur »** (v1.5.6) pour lever les ambiguïtés de noms (ex : « Settlement |
-  Bruno Cathala »)
+  Bruno Cathala ») ; **miniatures BGG** (v1.5.7) dans les résultats de recherche et
+  le tableau d'import pour vérifier d'un coup d'œil que c'est le bon jeu
 - **PWA** installable (hors-ligne), ⚙ export/import JSON + CSV, reset des parties protégé par
   mot de passe (hash SHA-256 côté client)
 - **🧹 Pages allégées (v1.4.0)** : sections secondaires repliées d'un clic (ELO, face-à-face,
