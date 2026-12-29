@@ -254,6 +254,13 @@
       h("a", { href: "new-match.html", class: "cta", "data-nav": "new", text: "+ Nouvelle partie" }),
       h("a", { href: "settings.html", "data-nav": "settings", text: "⚙ Paramètres" })
     );
+    // v1.3.1 : badge « nouvelles parties recues » sur Parametres (memoire locale)
+    try {
+      if (root.TTT.sync && root.TTT.sync.configured() && root.TTT.sync.newMatchesCount() > 0) {
+        const link = nav.querySelector('a[data-nav="settings"]');
+        if (link) link.appendChild(h("span", { class: "chip", style: "margin-left:6px", text: "🔴 " + root.TTT.sync.newMatchesCount() + " nouvelle(s)" }));
+      }
+    } catch (e) {}
     const flash = h("div", { id: "flash" });
     const main = h("main", { id: "app" });
     rootEl.appendChild(nav);
@@ -274,7 +281,7 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.3.0";
+  const APP_VERSION = "1.3.1";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })

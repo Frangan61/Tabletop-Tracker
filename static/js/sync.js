@@ -12,6 +12,34 @@
   "use strict";
   var LS_KEY = "TTT:group:v1";
   var LS_MULTI = "TTT:groups:v1";
+  // v1.3.1 : nouvelles parties recues non encore consultees, par groupe.
+  // Ecrit a chaque synchro (gratuit : les compteurs viennent de la synchro elle-meme,
+  // aucune lecture Firestore en plus), efface quand tu ouvres la page Classement.
+  var LS_NEW = "TTT:new:v1";
+  function loadNew() {
+    try { var o = JSON.parse(storage().getItem(LS_NEW)); return (o && typeof o === "object") ? o : {}; } catch (e) { return {}; }
+  }
+  function saveNew(o) { try { storage().setItem(LS_NEW, JSON.stringify(o)); } catch (e) {} }
+  function markNewMatches(gkey, n) {
+    if (!n || n <= 0) return;
+    var o = loadNew();
+    var cur = o[gkey] || { count: 0 };
+    o[gkey] = { count: (cur.count || 0) + n, at: Date.now() };
+    saveNew(o);
+  }
+  function newMatchesCount() {
+    var g = getGroup();
+    if (!g) return 0;
+    var o = loadNew();
+    return (o[g.gkey] && o[g.gkey].count) || 0;
+  }
+  function clearNewMatches() {
+    var g = getGroup();
+    if (!g) return;
+    var o = loadNew();
+    delete o[g.gkey];
+    saveNew(o);
+  }
   var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   function conf() {
     var c = root.TTT_FIREBASE;
@@ -359,6 +387,7 @@
       Object.keys(remoteIds).forEach(function (mid) { if (g.known.indexOf(mid) < 0) g.known.push(mid); });
       state.matches.forEach(function (m) { if (g.known.indexOf(m.id) < 0) g.known.push(m.id); });
       saveGroup(g);
+      if (merged.addedMatches > 0) markNewMatches(g.gkey, merged.addedMatches);
       return { ok: true, addedMatches: merged.addedMatches, addedPlayers: merged.addedPlayers,
         addedGames: merged.addedGames, pushed: pushed, removedMatches: removed };
     } finally { inflight = false; }
@@ -428,6 +457,7 @@
     configured: configured, getGroup: getGroup, createGroup: createGroup, joinGroup: joinGroup,
     leaveGroup: leaveGroup, listGroups: listGroups, setActive: setActive,
     removeGroup: removeGroup, storeKeySuffix: storeKeySuffix, syncNow: syncNow, autoSync: autoSync,
+    newMatchesCount: newMatchesCount, clearNewMatches: clearNewMatches,
     normalizeCode: normalizeCode, formatCode: formatCode, gkeyOf: gkeyOf, genCode: genCode,
     sha256hex: sha256hex, toFS: toFS, fromFS: fromFS, matchDoc: matchDoc, gameDoc: gameDoc,
     mergeRemote: mergeRemote, pullCollection: pullCollection, docPath: docPath

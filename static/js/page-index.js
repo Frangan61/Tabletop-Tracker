@@ -4,6 +4,15 @@
   const { state, daysAgoFilter, boot } = TTT.util;
 
   boot("index", function (main) {
+    // v1.3.1 : bandeau si des parties des amis viennent d'arriver par la synchro
+    try {
+      const nNew = TTT.sync && TTT.sync.configured() ? TTT.sync.newMatchesCount() : 0;
+      if (nNew > 0) {
+        main.appendChild(h("div", { class: "panel", style: "text-align:center" },
+          h("p", { style: "margin:0", text: "🎉 " + nNew + " nouvelle(s) partie(s) reçue(s) de tes amis — classements et stats mis à jour !" })));
+        TTT.sync.clearNewMatches();
+      }
+    } catch (e) {}
     const s = state();
     main.appendChild(h("h1", { text: "Classement général" }));
 
