@@ -281,7 +281,7 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.5.2";
+  const APP_VERSION = "1.5.3";
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -358,10 +358,17 @@
       head.style.cursor = "pointer";
       head.style.userSelect = "none";
       function setOpen(isOpen) {
-        kids.forEach(function (k) { k.hidden = !isOpen; });
+        kids.forEach(function (k) {
+          if (isOpen) {
+            k.style.display = k._tttPrevDisplay || "";
+          } else {
+            k._tttPrevDisplay = k.style.display || "";
+            k.style.display = "none";
+          }
+        });
         arrow.textContent = isOpen ? "▾" : "▸";
       }
-      head.addEventListener("click", function () { setOpen(!!kids[0].hidden); });
+      head.addEventListener("click", function () { setOpen(kids[0].style.display === "none"); });
       setOpen(!!open);
     } catch (e) {}
     return panel;
