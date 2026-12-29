@@ -5,7 +5,7 @@
    - /api/* (proxy BGG) : réseau uniquement, jamais en cache. */
 "use strict";
 
-const CACHE = "ttt-v44";
+const CACHE = "ttt-v45";
 const SHELL = [
   "./",
   "index.html",

@@ -340,10 +340,12 @@
     toolbar.querySelector("#cat").addEventListener("change", renderBoard);
     renderBoard();
 
-    main.appendChild(h("h2", { text: "Dernières parties" }));
+    // v1.4.1 : dernières parties en section repliable, comme le reste de la page
+    const recentBox = TTT.dom.collapse("🕹 Dernières parties", false, { sub: "les 5 dernières" });
+    main.appendChild(recentBox.wrap);
     const recent = s.matches.slice(-5).reverse();
     if (!recent.length) {
-      main.appendChild(h("p", { class: "muted", text: "Aucune partie enregistrée. " }, h("a", { href: "new-match.html", text: "Enregistre la première !" })));
+      recentBox.body.appendChild(h("p", { class: "muted", text: "Aucune partie enregistrée. " }, h("a", { href: "new-match.html", text: "Enregistre la première !" })));
     } else {
       const grid = h("div", { class: "grid cols-2" });
       recent.forEach((m) => {
@@ -359,7 +361,7 @@
         );
         grid.appendChild(card);
       });
-      main.appendChild(grid);
+      recentBox.body.appendChild(grid);
     }
 
     // v1.4.0 : suggestions et jeu du mois, repliées en bas de page

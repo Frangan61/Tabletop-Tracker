@@ -253,7 +253,7 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **PWA** installable (hors-ligne), ⚙ export/import JSON + CSV, reset des parties protégé par
   mot de passe (hash SHA-256 côté client)
 - **🧹 Pages allégées (v1.4.0)** : sections secondaires repliées d'un clic (ELO, face-à-face,
-  historiques, ajout de jeu, réglages…), historiques limités à 10 parties avec bouton
+  dernières parties, historiques, ajout de jeu, réglages…), historiques limités à 10 parties avec bouton
   « Tout voir », extensions BGG chargées seulement quand on ouvre la section
 
 ## 🗂 Structure
