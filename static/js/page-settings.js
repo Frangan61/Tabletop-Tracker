@@ -273,27 +273,7 @@
     ), false));
     // Patch notes : historique des mises à jour de l'application
     (function () {
-      const NOTES = [
-        { v: "1.5.3", t: "Correctif panneaux repliables", d: "Le repli masquait seulement certains champs (grilles et boutons résistaient) ; maintenant tout le contenu du panneau se cache et se déroule correctement." },
-        { v: "1.5.2", t: "Correctif onglet Jeux", d: "Répare l'erreur « bulkPanel before initialization » apparue avec le déplacement de la section Ajouter un jeu." },
-        { v: "1.5.1", t: "« Ajouter un jeu » remonte en haut", d: "Sur l'onglet Jeux, la section repliable « Ajouter un jeu » est maintenant en haut de page, suivie de la liste de tes jeux." },
-        { v: "1.5.0", t: "Import en lot depuis une photo", d: "Colle une liste de jeux (ex : lue sur une photo de ta ludothèque par une IA) dans Jeux → Ajouter un jeu → Import en lot : l'appli les retrouve sur BGG et les ajoute tous d'un clic après validation." },
-        { v: "1.4.1", t: "Dernières parties en dépliant", d: "Sur l'accueil, les 5 dernières parties sont maintenant dans une section repliable, comme l'ELO et les suggestions." },
-        { v: "1.4.0", t: "Grand ménage : pages allégées", d: "Sections secondaires repliables partout (ELO, face-à-face, historiques, ajouts, réglages), historiques limités à 10 avec « Tout voir », extensions BGG chargées seulement à l'ouverture." },
-        { v: "1.3.4", t: "Bascule Points / ELO", d: "Dans la comparaison du Classement et sur la page de chaque joueur, un switch affiche soit les points cumulés, soit l'ELO — moins de surcharge visuelle." },
-        { v: "1.3.3", t: "ELO partout", d: "Colonne ELO et graphe en barres sur la page Joueurs, carte ELO et courbe d'évolution sur la page de chaque joueur." },
-        { v: "1.3.2", t: "Retour des Patch Notes", d: "Ce panneau : tout l'historique des mises à jour, directement dans les Paramètres." },
-        { v: "1.3.1", t: "Badge de nouvelles parties", d: "Après une synchro qui reçoit des parties de tes amis, un badge rouge apparaît sur « ⚙ Paramètres », et un bandeau t'accueille sur la page Classement. Aucune lecture cloud supplémentaire." },
-        { v: "1.3.0", t: "ELO, duels et suggestions", d: "Classement ELO sur l'accueil, face-à-face et némésis sur les pages joueurs, panneau « 🎲 On joue à quoi ce soir ? » et jeu du mois." },
-        { v: "1.2.10", t: "Extensions BGG", d: "Sur la page d'un jeu, ajoute ses extensions BGG en un clic (fiche pré-remplie)." },
-        { v: "1.2.8 – 1.2.9", t: "Recherche BGG améliorée", d: "Cases « Nom exact uniquement » et « Extensions uniquement », résultats commençant par ta recherche affichés en premier." },
-        { v: "1.2.4 – 1.2.7", t: "Fiches BGG et correctifs", d: "Mentions « Powered by BGG », version affichée en bas des Paramètres, correction de la lecture des fiches de jeux BGG." },
-        { v: "1.2.3", t: "Recherche BGG via relais dédié", d: "La recherche BoardGameGeek passe par un proxy fiable, plus de blocages." },
-        { v: "1.2.1", t: "Réception 100 % manuelle", d: "Les parties du groupe ne sont reçues QUE quand tu appuies sur « Synchroniser maintenant » — tes lectures cloud restent sous contrôle." },
-        { v: "1.2.0", t: "Multi-groupes", d: "Plusieurs groupes de jeu (un par cercle d'amis), chacun avec son code et ses données isolées ; tu passes de l'un à l'autre depuis les Paramètres." },
-        { v: "1.1.0", t: "Synchro de groupe", d: "Partage des parties entre amis via un code de groupe : l'envoi de tes parties est automatique à chaque fin de partie." },
-        { v: "1.0", t: "Première version", d: "Suivi des scores, classements, tops, historiques, jeux pré-remplis depuis BGG, partage d'une partie par code." }
-      ];
+      const NOTES = TTT.CHANGELOG || [];
       const box = TTT.dom.collapse("📝 Patch Notes", false, { sub: "historique des versions" });
       NOTES.forEach(function (n) {
         box.body.appendChild(h("div", { style: "border-bottom:1px solid var(--border,#ccc);padding:8px 0" },

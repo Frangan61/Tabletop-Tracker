@@ -281,7 +281,32 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.5.3";
+  const APP_VERSION = "1.5.4";
+
+  // v1.5.4 : journal des versions — sert aux Patch Notes (Paramètres) et au
+  // pop-up « Quoi de neuf ? » affiché une seule fois après chaque mise à jour.
+  const CHANGELOG = [
+    { v: "1.5.4", t: "Pop-up « Quoi de neuf ? »", d: "Après chaque mise à jour, un pop-up s'affiche une seule fois et résume les nouveautés depuis ta version précédente." },
+    { v: "1.5.3", t: "Correctif panneaux repliables", d: "Le repli masquait seulement certains champs (grilles et boutons résistaient) ; maintenant tout le contenu du panneau se cache et se déroule correctement." },
+    { v: "1.5.2", t: "Correctif onglet Jeux", d: "Répare l'erreur « bulkPanel before initialization » apparue avec le déplacement de la section Ajouter un jeu." },
+    { v: "1.5.1", t: "« Ajouter un jeu » remonte en haut", d: "Sur l'onglet Jeux, la section repliable « Ajouter un jeu » est maintenant en haut de page, suivie de la liste de tes jeux." },
+    { v: "1.5.0", t: "Import en lot depuis une photo", d: "Colle une liste de jeux (ex : lue sur une photo de ta ludothèque par une IA) dans Jeux → Ajouter un jeu → Import en lot : l'appli les retrouve sur BGG et les ajoute tous d'un clic après validation." },
+    { v: "1.4.1", t: "Dernières parties en dépliant", d: "Sur l'accueil, les 5 dernières parties sont maintenant dans une section repliable, comme l'ELO et les suggestions." },
+    { v: "1.4.0", t: "Grand ménage : pages allégées", d: "Sections secondaires repliables partout (ELO, face-à-face, historiques, ajouts, réglages), historiques limités à 10 avec « Tout voir », extensions BGG chargées seulement à l'ouverture." },
+    { v: "1.3.4", t: "Bascule Points / ELO", d: "Dans la comparaison du Classement et sur la page de chaque joueur, un switch affiche soit les points cumulés, soit l'ELO — moins de surcharge visuelle." },
+    { v: "1.3.3", t: "ELO partout", d: "Colonne ELO et graphe en barres sur la page Joueurs, carte ELO et courbe d'évolution sur la page de chaque joueur." },
+    { v: "1.3.2", t: "Retour des Patch Notes", d: "Panneau d'historique des mises à jour, directement dans les Paramètres." },
+    { v: "1.3.1", t: "Badge de nouvelles parties", d: "Après une synchro qui reçoit des parties de tes amis, un badge rouge apparaît sur « ⚙ Paramètres », et un bandeau t'accueille sur la page Classement. Aucune lecture cloud supplémentaire." },
+    { v: "1.3.0", t: "ELO, duels et suggestions", d: "Classement ELO sur l'accueil, face-à-face et némésis sur les pages joueurs, panneau « 🎲 On joue à quoi ce soir ? » et jeu du mois." },
+    { v: "1.2.10", t: "Extensions BGG", d: "Sur la page d'un jeu, ajoute ses extensions BGG en un clic (fiche pré-remplie)." },
+    { v: "1.2.9", t: "Recherche BGG améliorée", d: "Cases « Nom exact uniquement » et « Extensions uniquement », résultats commençant par ta recherche affichés en premier (v1.2.8–1.2.9)." },
+    { v: "1.2.7", t: "Fiches BGG et correctifs", d: "Mentions « Powered by BGG », version affichée en bas des Paramètres, correction de la lecture des fiches de jeux BGG (v1.2.4–1.2.7)." },
+    { v: "1.2.3", t: "Recherche BGG via relais dédié", d: "La recherche BoardGameGeek passe par un proxy fiable, plus de blocages." },
+    { v: "1.2.1", t: "Réception 100 % manuelle", d: "Les parties du groupe ne sont reçues QUE quand tu appuies sur « Synchroniser maintenant » — tes lectures cloud restent sous contrôle." },
+    { v: "1.2.0", t: "Multi-groupes", d: "Plusieurs groupes de jeu (un par cercle d'amis), chacun avec son code et ses données isolées ; tu passes de l'un à l'autre depuis les Paramètres." },
+    { v: "1.1.0", t: "Synchro de groupe", d: "Partage des parties entre amis via un code de groupe : l'envoi de tes parties est automatique à chaque fin de partie." },
+    { v: "1.0.0", t: "Première version", d: "Suivi des scores, classements, tops, historiques, jeux pré-remplis depuis BGG, partage d'une partie par code." }
+  ];
   function checkUpdate() {
     if (!navigator.onLine) return;
     fetch("version.json?t=" + Date.now(), { cache: "no-store" })
@@ -374,8 +399,68 @@
     return panel;
   }
 
+  // v1.5.4 : comparaison de versions type x.y.z
+  function cmpVersion(a, b) {
+    const pa = String(a).split(".").map((x) => parseInt(x, 10) || 0);
+    const pb = String(b).split(".").map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      const da = pa[i] || 0, db = pb[i] || 0;
+      if (da !== db) return da - db;
+    }
+    return 0;
+  }
+
+  function showWhatsNewDialog(notes, fromVersion) {
+    const overlay = h("div", { style: "position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px" });
+    const box = h("div", { style: "background:var(--panel,#171c26);border:1px solid var(--border,#2a3342);border-radius:14px;max-width:480px;width:100%;max-height:80vh;overflow:auto;padding:20px" });
+    box.appendChild(h("h2", { style: "margin-top:0", text: "🎉 Quoi de neuf ?" }));
+    box.appendChild(h("p", { class: "muted small", text: fromVersion ? "Une mise à jour a été installée ! Voici ce qui a changé depuis la v" + fromVersion + " :" : "Voici les nouveautés de cette version :" }));
+    notes.forEach(function (n) {
+      box.appendChild(h("div", { style: "border-bottom:1px solid var(--border,#2a3342);padding:8px 0" },
+        h("p", { style: "margin:0", html: "<b>v" + n.v + "</b> — " + n.t }),
+        h("p", { class: "muted small", style: "margin:4px 0 0", text: n.d })
+      ));
+    });
+    const btn = h("button", { text: "✅ Parfait, j'ai vu !" });
+    btn.addEventListener("click", function () { overlay.remove(); });
+    box.appendChild(h("div", { class: "btn-row" }, btn));
+    overlay.appendChild(box);
+    overlay.addEventListener("click", function (e) { if (e.target === overlay) overlay.remove(); });
+    document.body.appendChild(overlay);
+  }
+
+  // Pop-up « Quoi de neuf ? » — une seule fois après chaque mise à jour.
+  // Première visite sans données : rien. Première visite avec des données
+  // existantes : on montre les notes de la version actuelle (une seule fois).
+  function maybeShowWhatsNew() {
+    try {
+      const KEY = "TTT:seenver:v1";
+      const seen = localStorage.getItem(KEY);
+      if (!seen) {
+        localStorage.setItem(KEY, APP_VERSION);
+        let hasData = false;
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf("ttt:v1") === 0) { hasData = true; break; }
+          }
+        } catch (e) {}
+        if (hasData) {
+          const notes = CHANGELOG.filter(function (n) { return cmpVersion(n.v, APP_VERSION) === 0; });
+          if (notes.length) showWhatsNewDialog(notes, null);
+        }
+        return;
+      }
+      if (seen === APP_VERSION) return;
+      localStorage.setItem(KEY, APP_VERSION);
+      const notes = CHANGELOG.filter(function (n) { return cmpVersion(n.v, seen) > 0; });
+      if (notes.length) showWhatsNewDialog(notes, seen);
+    } catch (e) {}
+  }
+
   root.TTT = root.TTT || {};
   root.TTT.APP_VERSION = APP_VERSION;
+  root.TTT.CHANGELOG = CHANGELOG;
   root.TTT.dom = { h, clear, fmtDate, fmt1, fmtPct, rankBadge, playerDot, playerLink, gameLink, download, fmtEntryResult, shareDialog, shareButton, autocomplete, filterItems, normText, collapse, foldPanel };
   let deferredInstall = null;
   root.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredInstall = e; });
@@ -390,4 +475,6 @@
       const choice = await p.userChoice;
       return choice && choice.outcome === "accepted";
     } };
+
+  maybeShowWhatsNew();
 })(typeof window !== "undefined" ? window : globalThis);

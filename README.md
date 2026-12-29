@@ -253,6 +253,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
 - **Partage de parties par code** `TTT1:…` entre appareils
 - **☁️ Synchro multi-groupes** avec code d'invitation, badge de nouvelles parties reçues
 - **📝 Patch Notes** : historique complet des mises à jour dans ⚙ Paramètres
+- **🎉 Pop-up « Quoi de neuf ? » (v1.5.4)** : après chaque mise à jour, un pop-up
+  s'affiche une fois et résume les nouveautés depuis votre version précédente
 - **PWA** installable (hors-ligne), ⚙ export/import JSON + CSV, reset des parties protégé par
   mot de passe (hash SHA-256 côté client)
 - **🧹 Pages allégées (v1.4.0)** : sections secondaires repliées d'un clic (ELO, face-à-face,
