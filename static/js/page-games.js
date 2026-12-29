@@ -147,72 +147,6 @@
     );
     // v1.4.0 : le formulaire d'ajout est déplacé en bas, dans une section repliée
 
-    // v1.4.0 : recherche BGG + formulaire d'ajout (v1.5.1 : replié, en haut de page)
-    const addBox = TTT.dom.collapse("➕ Ajouter un jeu", !s.games.length, { sub: "recherche BoardGameGeek ou saisie manuelle" });
-    addBox.body.appendChild(TTT.dom.foldPanel(searchPanel, true));
-    addBox.body.appendChild(TTT.dom.foldPanel(form, false));
-    addBox.body.appendChild(TTT.dom.foldPanel(bulkPanel, false));
-    main.appendChild(addBox.wrap);
-
-    const panel = h("div", { class: "panel" });
-    const searchIn = h("input", { id: "gsearch", type: "text", placeholder: "🔍 Rechercher par nom ou tag dans mes jeux…", autocomplete: "off" });
-    main.appendChild(h("div", { class: "toolbar" }, searchIn));
-    main.appendChild(h("h2", { text: "Mes jeux (" + s.games.length + ")" }));
-    main.appendChild(h("div", { class: "btn-row", style: "margin-top:-6px" }, h("button", {
-      class: "secondary",
-      text: "✨ Ajouter les 50 jeux populaires manquants",
-      onclick: function () {
-        const added = TTT.store.seedDefaultGames(state());
-        location.href = "games.html?msg=" + encodeURIComponent(added ? added + " jeu(x) ajouté(s) depuis la liste de base (50 jeux populaires)." : "Tous les jeux de la liste sont déjà présents.");
-      }
-    })));
-    main.appendChild(panel);
-
-    function renderList() {
-      clear(panel);
-      const st = state();
-      if (!st.games.length) {
-        panel.appendChild(h("p", { class: "muted", text: "Aucun jeu enregistré." }));
-        return;
-      }
-      const q = (searchIn.value || "").trim().toLowerCase();
-      const games = q
-        ? st.games.filter((g) => g.name.toLowerCase().includes(q) || (g.tags || []).some((t) => t.toLowerCase().includes(q)))
-        : st.games;
-      if (!games.length) {
-        panel.appendChild(h("p", { class: "muted", text: "Aucun jeu ne correspond à « " + searchIn.value + " »." }));
-        return;
-      }
-      const t = h("table", null,
-        h("tr", null, h("th", { text: "Jeu" }), h("th", { text: "Tags" }), h("th", { class: "num", text: "Poids BGG" }), h("th", { class: "num", text: "Durée" }), h("th", { class: "num", text: "👍 Best" }), h("th", { class: "num", text: "Joueurs" }), h("th", { class: "num", text: "Parties" }), h("th", { text: "" }))
-      );
-      games.forEach((g) => {
-        const count = st.matches.filter((m) => m.gameId === g.id).length;
-        t.appendChild(h("tr", null,
-          h("td", null, h("a", { href: "game.html?id=" + encodeURIComponent(g.id), text: (g.favorite ? "⭐ " : "") + g.name }), " ", modeBadge(g), g.bggId ? h("span", { class: "muted small", text: "  · BGG #" + g.bggId }) : null),
-          h("td", null, (g.tags || []).map((tg) => h("span", { class: "chip", text: tg }))),
-          h("td", { class: "num" }, h("span", { class: "weight", text: String(g.complexity) })),
-          h("td", { class: "num", text: g.duration ? g.duration + " min" : "—" }) ,
-          h("td", { class: "num", text: g.bestPlayers ? "👍 " + g.bestPlayers : "—" }),
-          h("td", { class: "num", text: g.minPlayers && g.maxPlayers ? g.minPlayers + "–" + g.maxPlayers : "—" }),
-          h("td", { class: "num", text: String(count) }),
-          h("td", null, h("button", {
-            class: "secondary", text: "Supprimer",
-            onclick: function () {
-              if (!confirm("Supprimer « " + g.name + " » ?")) return;
-              try {
-                TTT.store.deleteGame(state(), g.id);
-                renderList();
-              } catch (e) { alert(e.message); }
-            }
-          }))
-        ));
-      });
-      panel.appendChild(t);
-    }
-    searchIn.addEventListener("input", renderList);
-    renderList();
-
     // v1.5.0 : import en lot — colle une liste de jeux (ex : lecture d'une photo de
     // ludothèque par une IA), l'appli les retrouve sur BGG et les ajoute après validation.
     const norm = function (x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(); };
@@ -299,6 +233,72 @@
       h("div", { class: "btn-row" }, h("button", { text: "🔍 Rechercher sur BGG", onclick: bulkSearch })),
       bulkOut
     );
+
+    // v1.4.0 : recherche BGG + formulaire d'ajout (v1.5.1 : replié, en haut de page)
+    const addBox = TTT.dom.collapse("➕ Ajouter un jeu", !s.games.length, { sub: "recherche BoardGameGeek ou saisie manuelle" });
+    addBox.body.appendChild(TTT.dom.foldPanel(searchPanel, true));
+    addBox.body.appendChild(TTT.dom.foldPanel(form, false));
+    addBox.body.appendChild(TTT.dom.foldPanel(bulkPanel, false));
+    main.appendChild(addBox.wrap);
+
+    const panel = h("div", { class: "panel" });
+    const searchIn = h("input", { id: "gsearch", type: "text", placeholder: "🔍 Rechercher par nom ou tag dans mes jeux…", autocomplete: "off" });
+    main.appendChild(h("div", { class: "toolbar" }, searchIn));
+    main.appendChild(h("h2", { text: "Mes jeux (" + s.games.length + ")" }));
+    main.appendChild(h("div", { class: "btn-row", style: "margin-top:-6px" }, h("button", {
+      class: "secondary",
+      text: "✨ Ajouter les 50 jeux populaires manquants",
+      onclick: function () {
+        const added = TTT.store.seedDefaultGames(state());
+        location.href = "games.html?msg=" + encodeURIComponent(added ? added + " jeu(x) ajouté(s) depuis la liste de base (50 jeux populaires)." : "Tous les jeux de la liste sont déjà présents.");
+      }
+    })));
+    main.appendChild(panel);
+
+    function renderList() {
+      clear(panel);
+      const st = state();
+      if (!st.games.length) {
+        panel.appendChild(h("p", { class: "muted", text: "Aucun jeu enregistré." }));
+        return;
+      }
+      const q = (searchIn.value || "").trim().toLowerCase();
+      const games = q
+        ? st.games.filter((g) => g.name.toLowerCase().includes(q) || (g.tags || []).some((t) => t.toLowerCase().includes(q)))
+        : st.games;
+      if (!games.length) {
+        panel.appendChild(h("p", { class: "muted", text: "Aucun jeu ne correspond à « " + searchIn.value + " »." }));
+        return;
+      }
+      const t = h("table", null,
+        h("tr", null, h("th", { text: "Jeu" }), h("th", { text: "Tags" }), h("th", { class: "num", text: "Poids BGG" }), h("th", { class: "num", text: "Durée" }), h("th", { class: "num", text: "👍 Best" }), h("th", { class: "num", text: "Joueurs" }), h("th", { class: "num", text: "Parties" }), h("th", { text: "" }))
+      );
+      games.forEach((g) => {
+        const count = st.matches.filter((m) => m.gameId === g.id).length;
+        t.appendChild(h("tr", null,
+          h("td", null, h("a", { href: "game.html?id=" + encodeURIComponent(g.id), text: (g.favorite ? "⭐ " : "") + g.name }), " ", modeBadge(g), g.bggId ? h("span", { class: "muted small", text: "  · BGG #" + g.bggId }) : null),
+          h("td", null, (g.tags || []).map((tg) => h("span", { class: "chip", text: tg }))),
+          h("td", { class: "num" }, h("span", { class: "weight", text: String(g.complexity) })),
+          h("td", { class: "num", text: g.duration ? g.duration + " min" : "—" }) ,
+          h("td", { class: "num", text: g.bestPlayers ? "👍 " + g.bestPlayers : "—" }),
+          h("td", { class: "num", text: g.minPlayers && g.maxPlayers ? g.minPlayers + "–" + g.maxPlayers : "—" }),
+          h("td", { class: "num", text: String(count) }),
+          h("td", null, h("button", {
+            class: "secondary", text: "Supprimer",
+            onclick: function () {
+              if (!confirm("Supprimer « " + g.name + " » ?")) return;
+              try {
+                TTT.store.deleteGame(state(), g.id);
+                renderList();
+              } catch (e) { alert(e.message); }
+            }
+          }))
+        ));
+      });
+      panel.appendChild(t);
+    }
+    searchIn.addEventListener("input", renderList);
+    renderList();
 
   });
 })();
