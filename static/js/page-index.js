@@ -19,6 +19,15 @@
     // v1.3.0 : « On joue à quoi ce soir ? » + jeu du mois
     const sugPanel = h("div", { class: "panel" });
     const sugN = h("input", { type: "number", min: "1", max: "20", placeholder: "ex : 4", style: "width:110px" });
+    // v1.5.9 : temps disponible + complexité max (poids BGG 1-5)
+    const sugT = h("input", { type: "number", min: "5", max: "600", step: "5", placeholder: "ex : 90", style: "width:110px" });
+    const sugC = h("select", null,
+      h("option", { value: "0", text: "Peu importe" }),
+      h("option", { value: "2", text: "Léger (poids ≤ 2)" }),
+      h("option", { value: "3", text: "Moyen (poids ≤ 3)" }),
+      h("option", { value: "3.5", text: "Costaud (poids ≤ 3.5)" }),
+      h("option", { value: "4", text: "Expert max (poids ≤ 4)" })
+    );
     const sugOut = h("div");
     function suggestGames() {
       sugOut.textContent = "";
@@ -28,11 +37,17 @@
         return;
       }
       const cands = [];
+      const tmax = parseInt(sugT.value, 10);
+      const cmax = parseFloat(sugC.value);
       for (const g of s.games) {
         const min = g.minPlayers ? parseInt(g.minPlayers, 10) : null;
         const max = g.maxPlayers ? parseInt(g.maxPlayers, 10) : null;
         const fits = (min === null && max === null) || (min !== null && min <= n && (max === null || n <= max)) || g.bestPlayers === n;
         if (!fits) continue;
+        // v1.5.9 : exclut les jeux trop longs ou trop complexes pour ce soir
+        const dur = g.duration ? parseInt(g.duration, 10) : null;
+        if (tmax && dur && dur > tmax) continue;
+        if (cmax && g.complexity && parseFloat(g.complexity) > cmax) continue;
         const ms = s.matches.filter((m) => m.gameId === g.id);
         const last = ms.length ? ms.map((m) => m.date).sort().pop() : null;
         cands.push({ g: g, count: ms.length, last: last });
@@ -40,20 +55,24 @@
       cands.sort((a, b) => (a.last || "0000-00-00").localeCompare(b.last || "0000-00-00") || (b.g.favorite ? 1 : 0) - (a.g.favorite ? 1 : 0));
       const top = cands.slice(0, 3);
       if (!top.length) {
-        sugOut.appendChild(h("p", { class: "muted small", text: "Aucun jeu de ta collection ne semble jouable à " + n + " joueurs. Ajoute-le via la recherche BGG !" }));
+        sugOut.appendChild(h("p", { class: "muted small", text: "Aucun jeu de ta collection ne rentre dans ces critères (" + n + " joueur(s)" + (tmax ? ", " + tmax + " min max" : "") + (cmax ? ", poids ≤ " + cmax : "") + "). Assouplis le temps ou la complexité, ou ajoute-le via la recherche BGG !" }));
         return;
       }
       top.forEach((c) => {
         const days = c.last ? Math.max(1, Math.round((Date.now() - new Date(c.last + "T00:00:00").getTime()) / 86400000)) : null;
         sugOut.appendChild(h("div", { class: "btn-row", style: "margin:4px 0" },
           h("a", { class: "btn", href: "new-match.html?game=" + encodeURIComponent(c.g.id), text: "▶ " + (c.g.favorite ? "⭐ " : "") + c.g.name }),
-          h("span", { class: "muted small", text: c.last ? days + " jours sans y jouer · " + c.count + " partie(s)" : "jamais joué ! · " + c.count + " partie(s)" })
+          h("span", { class: "muted small", text: (c.last ? days + " jours sans y jouer · " : "jamais joué ! · ") + c.count + " partie(s)" + (c.g.duration ? " · " + c.g.duration + " min" : "") + (c.g.complexity ? " · poids " + c.g.complexity : "") })
         ));
       });
     }
     sugN.addEventListener("input", suggestGames);
+    sugT.addEventListener("input", suggestGames);
+    sugC.addEventListener("change", suggestGames);
     sugPanel.appendChild(h("div", { class: "form-row" },
-      h("div", null, h("label", { for: "sug-n", text: "Joueurs présents :" }), sugN)));
+      h("div", null, h("label", { for: "sug-n", text: "Joueurs présents :" }), sugN),
+      h("div", null, h("label", { for: "sug-t", text: "Temps dispo (min) :" }), sugT),
+      h("div", null, h("label", { for: "sug-c", text: "Complexité max :" }), sugC)));
     sugPanel.appendChild(sugOut);
     suggestGames();
     // Jeu du mois (calcul local, aucune lecture en ligne)
