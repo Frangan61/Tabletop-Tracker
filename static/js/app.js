@@ -281,11 +281,12 @@
     // (Parametres > Groupe) ; l'envoi des parties ajoutees reste automatique.
   }
 
-  const APP_VERSION = "1.5.8";
+  const APP_VERSION = "1.5.9";
 
   // v1.5.4 : journal des versions — sert aux Patch Notes (Paramètres) et au
   // pop-up « Quoi de neuf ? » affiché une seule fois après chaque mise à jour.
   const CHANGELOG = [
+    { v: "1.5.9", t: "Suggestions : temps et complexité", d: "« On joue à quoi ce soir ? » filtre maintenant aussi par temps disponible et par complexité maximum (poids BGG), et affiche la durée et le poids de chaque jeu suggéré." },
     { v: "1.5.8", t: "Correction import en lot", d: "Les listes du type « Fireworks — Charlie McCarron » (séparées par un tiret au lieu d'une barre |) n'étaient pas reconnues. L'import accepte maintenant |, —, –, - , et les noms avec parenthèses comme « Castle Combo (Château Combo) »." },
     { v: "1.5.7", t: "Miniatures BGG", d: "Les résultats de recherche et le tableau de l'import en lot affichent maintenant la photo de la boîte du jeu et son auteur, pour vérifier d'un coup d'œil que c'est le bon." },
     { v: "1.5.6", t: "Recherche par auteur", d: "Nouvelle syntaxe « Jeu | Auteur » dans la recherche BGG et l'import en lot : quand plusieurs jeux portent le même nom, précise le créateur et l'appli trouve directement le bon." },

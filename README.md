@@ -243,7 +243,8 @@ Les points sont stockés avec la partie ; bouton « Recalculer toutes les partie
   (graphe à bascule 📊 Points cumulés / ♟️ ELO)
 - **Duels et némésis** : sur la page d'un joueur, bilan face-à-face contre chaque adversaire,
   « némésis » (celui qui te bat le plus) et « victime préférée »
-- **🎲 On joue à quoi ce soir ?** : indiquez le nombre de joueurs → 3 suggestions parmi vos jeux
+- **🎲 On joue à quoi ce soir ?** : indiquez le nombre de joueurs, le temps
+  disponible et la complexité max (poids BGG) → 3 suggestions parmi vos jeux
   (celui qu'on n'a pas sorti depuis longtemps remonte), et **jeu du mois** le plus joué
 - **Page perso par joueur** : historique, records, stats 5/10 dernières parties, courbes d'évolution
 - **Nouvelle partie** : autocomplétion du jeu, aperçu des rangs/points en direct, mode coop
